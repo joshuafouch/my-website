@@ -3,6 +3,7 @@
   import PostPreview from '#lib/components/PostPreview.svelte';
   import PageTurn from '#lib/components/PageTurn.svelte';
   import Metadata from '#lib/components/Metadata.svelte';
+  import NewsletterSignup from '#lib/components/NewsletterSignup.svelte';
 
   let { data } = $props();
 
@@ -31,6 +32,10 @@
   html={data.html}
 />
 
+<div class="subscribe">
+  <NewsletterSignup variant="inline" source="post" />
+</div>
+
 <div class="turn">
   <PageTurn
     label="More posts"
@@ -40,6 +45,16 @@
 </div>
 
 <style>
+  .subscribe {
+    max-width: var(--page-width);
+    margin: 1.5rem auto 3rem;
+    padding: 1.75rem 1.5rem 0;
+  }
+
+  .subscribe :global(.signup) {
+    max-width: 40rem;
+  }
+
   .turn {
     max-width: var(--page-width);
     margin-inline: auto;

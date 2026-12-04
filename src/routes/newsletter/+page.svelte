@@ -1,0 +1,75 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import Metadata from '#lib/components/Metadata.svelte';
+  import NewsletterSignup from '#lib/components/NewsletterSignup.svelte';
+
+  let { form } = $props();
+</script>
+
+<Metadata
+  title="Newsletter - Joshua Fouch"
+  description="New posts from joshuafouch.com, by email."
+  url="/newsletter"
+/>
+
+<div class="newsletter font-serif">
+  <header class="rise" style:--i={0}>
+    <h1>Newsletter</h1>
+    <p>One email when there's a new post. Nothing else.</p>
+  </header>
+
+  {#if form?.message}
+    <p class="answer rise" role="status" style:--i={1}>{form.message}</p>
+  {:else}
+    {#if form?.error}
+      <p class="answer error" role="alert">{form.error}</p>
+    {/if}
+    <div class="rise" style:--i={1}><NewsletterSignup variant="inline" source="blog" /></div>
+  {/if}
+
+  <p class="back"><a href={resolve('/blog')}>← Back to the blog</a></p>
+</div>
+
+<style>
+  .newsletter {
+    max-width: var(--page-width);
+    margin-inline: auto;
+    padding: 2.25rem 1.5rem 3rem;
+    color: var(--ink);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 3rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  header > p {
+    margin: 0.5rem 0 2rem;
+    color: var(--ink-muted);
+    font-size: 1.3rem;
+  }
+
+  .answer {
+    max-width: 34rem;
+    margin: 0 0 1.5rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 1.2rem;
+  }
+
+  .error {
+    color: var(--color-error);
+  }
+
+  .back {
+    margin-top: 2.5rem;
+    font-size: 1.1rem;
+  }
+
+  .back a {
+    color: var(--ink-muted);
+  }
+</style>

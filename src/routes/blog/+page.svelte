@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { formatDate } from '#lib/utils.ts';
   import Metadata from '#lib/components/Metadata.svelte';
+  import NewsletterSignup from '#lib/components/NewsletterSignup.svelte';
   import { FALLBACK_COVER, FALLBACK_COVER_SRCSET } from '#lib/fallback-cover.ts';
 
   let { data } = $props();
@@ -138,6 +139,10 @@
       {/each}
     </ul>
   {/if}
+
+  <div class="subscribe">
+    <NewsletterSignup variant="card" source="blog" />
+  </div>
 </div>
 
 <style>
@@ -327,6 +332,10 @@
 
   [aria-current='true'] .mark {
     opacity: 1;
+  }
+
+  .subscribe {
+    margin-top: 4rem;
   }
 
   .posts {

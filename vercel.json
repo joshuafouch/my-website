@@ -18,5 +18,6 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" }
       ]
     }
-  ]
+  ],
+  "crons": [{ "path": "/api/cron/newsletter", "schedule": "0 15 * * *" }]
 }

@@ -6,6 +6,8 @@ import {
   savePostFromForm,
   uploadBlogImageFromForm
 } from '#lib/server/admin-posts.ts';
+import { mailtrapConfigured } from '#lib/server/newsletter/mailtrap.ts';
+import { emailPost, postNewsletterState } from '#lib/server/newsletter/service.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -13,8 +15,18 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const post = await getAdminPostBySlug(locals.supabase, params.slug);
   if (!post) error(404, `Could not find ${params.slug}`);
 
-  const images = await listBlogImages(locals.supabase);
-  return { post, saved: url.searchParams.has('saved'), ...images };
+  const [images, newsletter] = await Promise.all([
+    listBlogImages(locals.supabase),
+    postNewsletterState(locals.supabase, post.id)
+  ]);
+  return {
+    post,
+    saved: url.searchParams.has('saved'),
+    emailed: url.searchParams.get('emailed'),
+    emailError: url.searchParams.get('emailError'),
+    newsletter,
+    ...images
+  };
 };
 
 export const actions: Actions = {
@@ -24,10 +36,27 @@ export const actions: Actions = {
     if (!existing) error(404, `Could not find ${params.slug}`);
 
     const form = await request.formData();
+    const notify = form.get('notify') === '1';
+    if (notify) {
+      if (!mailtrapConfigured()) return fail(400, { error: 'Mailtrap is not configured.' });
+      form.set('published', 'on');
+    }
     const result = await savePostFromForm(locals.supabase, form, existing.id);
 
     if ('error' in result) {
       return fail(400, { error: result.error, ...result.values });
+    }
+
+    if (notify) {
+      // The post is saved either way; the email's outcome rides along in the URL.
+      const outcome = await emailPost(locals.supabase, result.slug).then(
+        (sent) => `&emailed=${sent.sent}`,
+        (emailError: unknown) => {
+          console.error('[newsletter] emailing the post failed', emailError);
+          return '&emailError=1';
+        }
+      );
+      redirect(303, `/admin/blog/${result.slug}?saved=1${outcome}`);
     }
 
     redirect(303, `/admin/blog/${result.slug}?saved=1`);

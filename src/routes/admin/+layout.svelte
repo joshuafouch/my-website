@@ -11,6 +11,7 @@
     /^\/admin\/(blog|projects)\/[^/]+$/.test(page.url.pathname) ||
       /^\/admin\/about\/(professional(\/|$)|personal)/.test(page.url.pathname) ||
       page.url.pathname.startsWith('/admin/resume') ||
+      page.url.pathname.startsWith('/admin/newsletter') ||
       page.url.pathname.startsWith('/admin/analytics') ||
       page.url.pathname.startsWith('/admin/vercel') ||
       page.url.pathname.startsWith('/admin/supabase') ||
