@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import NewsletterSignup from '#lib/components/NewsletterSignup.svelte';
 </script>
 
@@ -8,9 +9,11 @@
     <br />
     <em>Omnia ad Jesum per Mariam!</em>
   </p>
-  <div class="subscribe">
-    <NewsletterSignup variant="compact" source="footer" />
-  </div>
+  {#if page.url.pathname !== '/newsletter'}
+    <div class="subscribe">
+      <NewsletterSignup variant="compact" source="footer" />
+    </div>
+  {/if}
 </footer>
 
 <style>

@@ -57,8 +57,13 @@
 
 <div class="blog font-serif">
   <header class="rise" style:--i={0}>
-    <h1>The Blog</h1>
-    <p>Ideas, rants, and other things worth writing down.</p>
+    <div>
+      <h1>The Blog</h1>
+      <p>Ideas, rants, and other things worth writing down.</p>
+    </div>
+    <div class="top-signup">
+      <NewsletterSignup variant="compact" source="blog" />
+    </div>
   </header>
 
   <!-- One ruled line: a prompt to search, and the tag menu. -->
@@ -160,10 +165,29 @@
     line-height: 1;
   }
 
-  header > p {
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 2.5rem;
+  }
+
+  header p {
     margin: 0.5rem 0 0;
     color: var(--ink-muted);
     font-size: 1.3rem;
+  }
+
+  .top-signup {
+    flex: 1 1 16rem;
+    max-width: 19rem;
+  }
+
+  @media (max-width: 40rem) {
+    .top-signup {
+      max-width: none;
+    }
   }
 
   .bar {

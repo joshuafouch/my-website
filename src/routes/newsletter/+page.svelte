@@ -8,14 +8,14 @@
 
 <Metadata
   title="Newsletter - Joshua Fouch"
-  description="New posts from joshuafouch.com, by email."
+  description="Subscribe to Joshua Fouch's newsletter. New posts by email, sent sporadically."
   url="/newsletter"
 />
 
 <div class="newsletter font-serif">
   <header class="rise" style:--i={0}>
     <h1>Newsletter</h1>
-    <p>One email when there's a new post. Nothing else.</p>
+    <p>Subscribe if you'd like. I post sporadically.</p>
   </header>
 
   {#if form?.message}
@@ -24,7 +24,7 @@
     {#if form?.error}
       <p class="answer error" role="alert">{form.error}</p>
     {/if}
-    <div class="rise" style:--i={1}><NewsletterSignup variant="inline" source="blog" /></div>
+    <div class="rise" style:--i={1}><NewsletterSignup variant="bare" source="blog" /></div>
   {/if}
 
   <p class="back"><a href={resolve('/blog')}>← Back to the blog</a></p>
@@ -43,6 +43,10 @@
     font-size: 3rem;
     font-weight: 500;
     line-height: 1;
+  }
+
+  .newsletter > :not(header, .back) {
+    max-width: 34rem;
   }
 
   header > p {
