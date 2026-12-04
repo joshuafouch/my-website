@@ -23,6 +23,8 @@
   let sendButton = $state<HTMLButtonElement | null>(null);
   let sendOpen = $state(false);
   let busy = $state(false);
+  // Where "Send test" goes: your own address by default, or anyone you type.
+  let testTo = $state(untrack(() => form?.testTo ?? data.adminEmail));
 
   // Letters re-render as you type, with the same template the server sends.
   $effect(() => {
@@ -131,6 +133,36 @@
   </section>
 {/if}
 
+{#snippet testRow()}
+  <fieldset class="nl-test">
+    <legend>Dry run</legend>
+    <p class="note">
+      One copy, marked [Test], to the address below. Nothing goes to subscribers and nothing is
+      queued.
+    </p>
+    <div class="nl-test-row">
+      <label class="field">
+        <span class="sr-only">Send a test to</span>
+        <input
+          name="test_to"
+          type="text"
+          inputmode="email"
+          autocomplete="email"
+          spellcheck="false"
+          maxlength="254"
+          bind:value={testTo}
+        />
+      </label>
+      <button
+        class="text"
+        type="submit"
+        formaction="?/test"
+        disabled={busy || !data.configured || !testTo.trim()}>Send test</button
+      >
+    </div>
+  </fieldset>
+{/snippet}
+
 <div class="nl-issue">
   <div class="nl-issue-form">
     {#if editable}
@@ -147,11 +179,9 @@
           <label for="issue-body">Body (markdown)</label>
           <MarkdownField id="issue-body" name="body" rows={16} bind:value={body} />
         </div>
+        {@render testRow()}
         <div class="bar">
           <button class="solid" type="submit" disabled={busy}>Save draft</button>
-          <button class="text" type="submit" formaction="?/test" disabled={busy || !data.configured}
-            >Send test to {data.adminEmail}</button
-          >
           <button
             class="text"
             type="button"
@@ -187,13 +217,13 @@
         </div>
       </dl>
       {#if data.issue.status === 'draft'}
-        <form method="POST" action="?/send" use:enhance={submitting} class="bar">
-          <button class="solid" type="submit" disabled={busy || !data.configured}
-            >Send to {data.confirmed} confirmed</button
-          >
-          <button class="text" type="submit" formaction="?/test" disabled={busy || !data.configured}
-            >Send test to {data.adminEmail}</button
-          >
+        <form method="POST" action="?/send" use:enhance={submitting}>
+          {@render testRow()}
+          <div class="bar">
+            <button class="solid" type="submit" disabled={busy || !data.configured}
+              >Send to {data.confirmed} confirmed</button
+            >
+          </div>
         </form>
       {/if}
     {/if}

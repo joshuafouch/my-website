@@ -11,6 +11,7 @@
   import { openLinks } from '#lib/links.ts';
   import { renderMarkdown } from '#lib/markdown.ts';
   import { slugify } from '#lib/slug.ts';
+  import { resolve } from '$app/paths';
   import { placeCaret } from '#lib/textarea-caret.ts';
   import type { BlogImage } from '#lib/types.ts';
 
@@ -37,7 +38,12 @@
     published: boolean;
   };
 
-  type Newsletter = { configured: boolean; confirmed: number; issueId: string | null };
+  type Newsletter = {
+    configured: boolean;
+    confirmed: number;
+    issueId: string | null;
+    adminEmail: string;
+  };
 
   let {
     post = null,
@@ -79,6 +85,10 @@
   let notifyButton = $state<HTMLButtonElement | null>(null);
   let emailDialog = $state<HTMLDialogElement | null>(null);
   let emailPreviewHtml = $state('');
+  // The dry run in the email dialog: one [Test] copy of this post's email to any address.
+  let testTo = $state(untrack(() => newsletter?.adminEmail ?? ''));
+  let testing = $state(false);
+  let testResult = $state<{ ok: boolean; text: string } | null>(null);
 
   /** Already published when the page loaded: the button only emails, it doesn't publish. */
   const wasPublished = untrack(() => post?.published ?? false);
@@ -89,7 +99,34 @@
       { title, description, image, slug: slug || slugify(title) },
       { unsubscribeUrl: '#unsubscribe', assetOrigin: window.location.origin, webFonts: false }
     ).html;
+    testResult = null;
     emailDialog?.showModal();
+  }
+
+  async function sendTest() {
+    testing = true;
+    testResult = null;
+    try {
+      const response = await fetch(resolve('/admin/newsletter/test-post'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: testTo,
+          title,
+          description,
+          image,
+          slug: slug || slugify(title)
+        })
+      });
+      const result: { message?: string; error?: string } = await response.json().catch(() => ({}));
+      testResult = response.ok
+        ? { ok: true, text: result.message ?? 'Test sent.' }
+        : { ok: false, text: result.error ?? 'The test could not be sent.' };
+    } catch {
+      testResult = { ok: false, text: 'The test could not be sent.' };
+    } finally {
+      testing = false;
+    }
   }
 
   function publishAndEmail() {
@@ -411,6 +448,36 @@
       Up to 130 send now (Mailtrap's free plan allows 150 a day); the rest follow with the daily run.
       A post can only be emailed once.
     </p>
+    <fieldset class="dry-run">
+      <legend>Dry run first</legend>
+      <p>
+        Send one [Test] copy to yourself or anyone. Nothing is published or sent to subscribers.
+      </p>
+      <div class="dry-run-row">
+        <label class="field">
+          <span class="sr-only">Send a test to</span>
+          <input
+            type="text"
+            inputmode="email"
+            autocomplete="email"
+            spellcheck="false"
+            maxlength="254"
+            bind:value={testTo}
+          />
+        </label>
+        <button
+          type="button"
+          class="text"
+          disabled={testing || !testTo.trim() || !title.trim()}
+          onclick={sendTest}>{testing ? 'Sending…' : 'Send test'}</button
+        >
+      </div>
+      {#if testResult}
+        <p class={testResult.ok ? 'dry-run-ok' : 'error'} role={testResult.ok ? 'status' : 'alert'}>
+          {testResult.text}
+        </p>
+      {/if}
+    </fieldset>
     {#if emailPreviewHtml}
       <EmailPreview html={emailPreviewHtml} subject={title} preheader={description} />
     {/if}
@@ -466,6 +533,50 @@
     color: var(--ink-muted);
     font-size: 1.1rem;
     line-height: 1.4;
+  }
+
+  .dry-run {
+    margin: 0 0 1rem;
+    padding: 0.8rem 0 0.9rem;
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .dry-run legend {
+    padding: 0;
+    color: var(--ink-faint);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+  }
+
+  .dry-run p {
+    margin: 0.3rem 0 0.6rem;
+    color: var(--ink-muted);
+    font-size: 1rem;
+  }
+
+  .dry-run-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .dry-run-row .field {
+    flex: 1 1 16rem;
+    margin: 0;
+  }
+
+  .dry-run .dry-run-ok {
+    margin: 0.6rem 0 0;
+    color: var(--ink);
+  }
+
+  .dry-run .error {
+    margin: 0.6rem 0 0;
   }
 
   .leave {
