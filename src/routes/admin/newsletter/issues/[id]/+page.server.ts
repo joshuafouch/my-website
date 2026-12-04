@@ -2,13 +2,14 @@ import { ADMIN_EMAIL } from '$app/env/private';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/admin-posts.ts';
 import { deliveryStats } from '#lib/server/newsletter/admin.ts';
-import { mailtrapConfigured, sendEmail } from '#lib/server/newsletter/mailtrap.ts';
+import { mailtrapConfigured } from '#lib/server/newsletter/mailtrap.ts';
 import {
   confirmedCount,
   drainQueue,
   getQuota,
   prepareIssueEmail,
-  sendIssue
+  sendIssue,
+  sendTestEmail
 } from '#lib/server/newsletter/service.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -109,19 +110,15 @@ export const actions: Actions = {
   test: async ({ request, locals, params }) => {
     await requireAdmin(locals.supabase);
     if (!mailtrapConfigured()) return fail(400, { error: 'Mailtrap is not configured.' });
-    const saved = await saveDraft(locals, params.id, await request.formData());
+    const form = await request.formData();
+    const to = String(form.get('test_to') ?? '').trim() || ADMIN_EMAIL;
+    const saved = await saveDraft(locals, params.id, form);
     if ('error' in saved) return fail(400, { error: saved.error });
 
     const build = await prepareIssueEmail(locals.supabase, saved.issue);
-    const email = build(null);
-    const sent = await sendEmail(
-      ADMIN_EMAIL,
-      { ...email, subject: `[Test] ${email.subject}` },
-      { stream: 'transactional', category: 'test' }
-    );
-    if (!sent.ok) return fail(502, { error: `Test failed: ${sent.error}` });
-    await locals.supabase.from('newsletter_sends').insert({ kind: 'test' });
-    return { message: `Test sent to ${ADMIN_EMAIL}.` };
+    const sent = await sendTestEmail(locals.supabase, to, build);
+    if (!sent.ok) return fail(502, { error: `Test failed: ${sent.error}`, testTo: to });
+    return { message: `Test sent to ${to}. Nothing went to subscribers.`, testTo: to };
   },
 
   send: async ({ request, locals, params }) => {

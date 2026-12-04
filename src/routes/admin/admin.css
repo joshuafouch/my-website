@@ -1369,3 +1369,40 @@ select optgroup {
   margin: 0.1rem 0 0;
   font-size: 1.15rem;
 }
+
+/* Newsletter dry run: send one test copy to any address. */
+.studio .nl-test {
+  margin: 1.25rem 0 0;
+  padding: 0.9rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.studio .nl-test legend {
+  padding: 0;
+  color: var(--ink-faint);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+
+.studio .nl-test .note {
+  margin: 0.35rem 0 0.6rem;
+}
+
+.studio .nl-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.studio .nl-test-row .field {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.studio .nl-test + .bar {
+  margin-top: 1rem;
+}
