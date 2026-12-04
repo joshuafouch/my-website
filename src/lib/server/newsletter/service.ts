@@ -1,5 +1,5 @@
 import { PUBLIC_SUPABASE_URL } from '$app/env/public';
-import { SUPABASE_SERVICE_ROLE_KEY } from '$app/env/private';
+import { ADMIN_EMAIL, SUPABASE_SERVICE_ROLE_KEY } from '$app/env/private';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '#lib/database.types.ts';
 import {
@@ -287,6 +287,34 @@ export function sendWelcome(to: string, token: string) {
   });
 }
 
+const TEST_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** A token that matches no subscriber, so the test's unsubscribe link works but changes nothing. */
+const TEST_UNSUBSCRIBE = unsubscribeUrlFor('00000000-0000-0000-0000-000000000000');
+
+/**
+ * A dry run: one copy of an issue to any address. It goes out on the bulk stream with the same
+ * headers as the real send, so it also checks Mailtrap's bulk setup. Nothing is queued and no
+ * subscriber is touched; it counts against today's quota like any other email.
+ */
+export async function sendTestEmail(
+  db: Client,
+  to: string,
+  build: (unsubscribeUrl: string | null) => Email
+): Promise<SendResult> {
+  const address = to.trim();
+  if (!TEST_ADDRESS.test(address) || address.length > 254) {
+    return { ok: false, error: "That doesn't look like an email address." };
+  }
+  const email = build(TEST_UNSUBSCRIBE);
+  const sent = await sendEmail(
+    address,
+    { ...email, subject: `[Test] ${email.subject}` },
+    { stream: 'bulk', category: 'test', unsubscribeUrl: TEST_UNSUBSCRIBE }
+  );
+  if (sent.ok) await db.from('newsletter_sends').insert({ kind: 'test' });
+  return sent;
+}
+
 /** Newsletter facts the post editor needs: whether this post was emailed, and to how many. */
 export async function postNewsletterState(db: Client, postId: string | null) {
   const [confirmed, issue] = await Promise.all([
@@ -303,6 +331,7 @@ export async function postNewsletterState(db: Client, postId: string | null) {
   return {
     configured: mailtrapConfigured(),
     confirmed,
+    adminEmail: ADMIN_EMAIL,
     issueId: issue && issue.status !== 'draft' ? issue.id : null
   };
 }
