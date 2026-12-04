@@ -9,22 +9,29 @@
   let {
     variant = 'card',
     source = 'blog'
-  }: { variant?: 'card' | 'inline' | 'compact'; source?: 'blog' | 'post' | 'footer' } = $props();
+  }: {
+    variant?: 'card' | 'inline' | 'compact' | 'bare';
+    source?: 'blog' | 'post' | 'footer';
+  } = $props();
 
   let phase = $state<'idle' | 'sending' | 'done' | 'error'>('idle');
   let message = $state('');
   const id = $props.id();
 </script>
 
-<section class="signup font-serif {variant}" aria-labelledby="{id}-title">
+<section
+  class="signup font-serif {variant}"
+  aria-labelledby={variant === 'bare' ? undefined : `${id}-title`}
+  aria-label={variant === 'bare' ? 'Subscribe to the newsletter' : undefined}
+>
   {#if variant === 'card'}
     <p class="kicker font-mono">newsletter</p>
-    <h2 id="{id}-title">New posts, by email</h2>
-    <p class="note">One email when something new goes up. Nothing else.</p>
+    <h2 id="{id}-title">Sub to my newsletter</h2>
+    <p class="note">Subscribe if you'd like. I post sporadically.</p>
   {:else if variant === 'inline'}
     <h2 id="{id}-title">Get the next one by email</h2>
-  {:else}
-    <h2 id="{id}-title" class="small font-mono">new posts by email</h2>
+  {:else if variant === 'compact'}
+    <h2 id="{id}-title" class="small font-mono">sub to my newsletter</h2>
   {/if}
 
   {#if phase === 'done'}
@@ -129,6 +136,10 @@
 
   .compact form {
     margin-top: 0.4rem;
+  }
+
+  .bare form {
+    margin-top: 0;
   }
 
   form:focus-within {
