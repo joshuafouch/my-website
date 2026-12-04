@@ -39,6 +39,15 @@ async function subscriberFrom(locals: App.Locals, form: FormData) {
   return data;
 }
 
+/** Unsubscribe and delete only go through when the admin typed the subscriber's email. */
+function typedEmailMatches(form: FormData, email: string) {
+  return (
+    String(form.get('confirm') ?? '')
+      .trim()
+      .toLowerCase() === email.toLowerCase()
+  );
+}
+
 export const actions: Actions = {
   resend: async ({ request, locals }) => {
     await requireAdmin(locals.supabase);
@@ -70,8 +79,12 @@ export const actions: Actions = {
 
   unsubscribe: async ({ request, locals }) => {
     await requireAdmin(locals.supabase);
-    const subscriber = await subscriberFrom(locals, await request.formData());
+    const form = await request.formData();
+    const subscriber = await subscriberFrom(locals, form);
     if (!subscriber) return fail(404, { error: 'Subscriber not found.' });
+    if (!typedEmailMatches(form, subscriber.email)) {
+      return fail(400, { error: "Type the subscriber's email exactly to confirm." });
+    }
 
     const { error: updateError } = await locals.supabase
       .from('subscribers')
@@ -89,8 +102,12 @@ export const actions: Actions = {
 
   remove: async ({ request, locals }) => {
     await requireAdmin(locals.supabase);
-    const subscriber = await subscriberFrom(locals, await request.formData());
+    const form = await request.formData();
+    const subscriber = await subscriberFrom(locals, form);
     if (!subscriber) return fail(404, { error: 'Subscriber not found.' });
+    if (!typedEmailMatches(form, subscriber.email)) {
+      return fail(400, { error: "Type the subscriber's email exactly to confirm." });
+    }
 
     const { error: deleteError } = await locals.supabase
       .from('subscribers')

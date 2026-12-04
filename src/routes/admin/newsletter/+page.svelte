@@ -1,16 +1,31 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { resolve } from '$app/paths';
-  import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 
   let { data, form } = $props();
 
   type Status = 'all' | 'confirmed' | 'pending' | 'unsubscribed';
   let filter = $state<Status>('all');
   let query = $state('');
-  let deleting = $state<{ id: string; email: string } | null>(null);
-  let deleteOpen = $state(false);
-  let deleteForm = $state<HTMLFormElement | null>(null);
+  // Unsubscribe and Delete both open this dialog, and only go through once the subscriber's
+  // email is typed in full (the server checks it too).
+  type Guarded = { action: 'unsubscribe' | 'remove'; id: string; email: string };
+  let guarded = $state<Guarded | null>(null);
+  let typed = $state('');
+  let guardDialog = $state<HTMLDialogElement | null>(null);
+  const typedMatches = $derived(
+    !!guarded && typed.trim().toLowerCase() === guarded.email.toLowerCase()
+  );
+
+  function ask(action: Guarded['action'], subscriber: { id: string; email: string }) {
+    guarded = { action, id: subscriber.id, email: subscriber.email };
+    typed = '';
+    guardDialog?.showModal();
+  }
+
+  function closeGuard() {
+    guardDialog?.close();
+  }
 
   const counts = $derived({
     all: data.subscribers.length,
@@ -181,18 +196,12 @@
                 </form>
               {/if}
               {#if s.status !== 'unsubscribed'}
-                <form method="POST" action="?/unsubscribe" use:enhance>
-                  <input type="hidden" name="id" value={s.id} />
-                  <button class="text" type="submit">Unsubscribe</button>
-                </form>
+                <button class="text" type="button" onclick={() => ask('unsubscribe', s)}
+                  >Unsubscribe…</button
+                >
               {/if}
-              <button
-                class="text danger"
-                type="button"
-                onclick={() => {
-                  deleting = { id: s.id, email: s.email };
-                  deleteOpen = true;
-                }}>Delete</button
+              <button class="text danger" type="button" onclick={() => ask('remove', s)}
+                >Delete…</button
               >
             </td>
           </tr>
@@ -202,14 +211,104 @@
   </div>
 {/if}
 
-<form method="POST" action="?/remove" use:enhance bind:this={deleteForm} hidden>
-  <input type="hidden" name="id" value={deleting?.id ?? ''} />
-</form>
+<dialog
+  class="confirm nl-guard font-serif"
+  bind:this={guardDialog}
+  aria-labelledby="guard-title"
+  onclick={(event) => event.target === guardDialog && closeGuard()}
+  onclose={() => (guarded = null)}
+>
+  {#if guarded}
+    <h2 id="guard-title">
+      {guarded.action === 'remove' ? 'Delete this subscriber?' : 'Unsubscribe this person?'}
+    </h2>
+    <p>
+      {#if guarded.action === 'remove'}
+        <strong>{guarded.email}</strong> and their send history are removed for good. This can't be undone.
+        Unsubscribe instead if you want to keep a record.
+      {:else}
+        <strong>{guarded.email}</strong> stops getting every email, and anything queued for them is dropped.
+        Only they can subscribe again.
+      {/if}
+    </p>
+    <form
+      method="POST"
+      action="?/{guarded.action}"
+      use:enhance={() =>
+        async ({ update }) => {
+          closeGuard();
+          await update();
+        }}
+    >
+      <input type="hidden" name="id" value={guarded.id} />
+      <label class="field">
+        <span>Type <strong>{guarded.email}</strong> to confirm</span>
+        <input
+          name="confirm"
+          bind:value={typed}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder={guarded.email}
+        />
+      </label>
+      <div class="bar">
+        <button type="button" class="solid" onclick={closeGuard}>Cancel</button>
+        <button type="submit" class="text danger" disabled={!typedMatches}>
+          {guarded.action === 'remove' ? 'Delete for good' : 'Unsubscribe'}
+        </button>
+      </div>
+    </form>
+  {/if}
+</dialog>
 
-<ConfirmDialog
-  bind:open={deleteOpen}
-  title="Delete this subscriber?"
-  message={`${deleting?.email ?? ''} and their send history are removed for good. Unsubscribe instead to keep a record.`}
-  confirmLabel="Delete"
-  onconfirm={() => deleteForm?.requestSubmit()}
-/>
+<style>
+  .nl-guard {
+    width: min(30rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 1.25rem 1.35rem 1.35rem;
+    border: 1px solid var(--card-border);
+    background: var(--dialog-bg);
+    color: var(--ink);
+  }
+
+  .nl-guard::backdrop {
+    background: var(--dialog-backdrop);
+  }
+
+  .nl-guard h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 500;
+  }
+
+  .nl-guard p {
+    margin: 0.8rem 0 1rem;
+    color: var(--ink-muted);
+    font-size: 1.15rem;
+    line-height: 1.4;
+  }
+
+  .nl-guard strong {
+    color: var(--ink);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .nl-guard .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .nl-guard .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .nl-guard button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>
