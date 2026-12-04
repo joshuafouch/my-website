@@ -2,6 +2,8 @@
   import { beforeNavigate } from '$app/navigation';
   import { tick, untrack } from 'svelte';
   import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+  import EmailPreview from '#lib/components/admin/EmailPreview.svelte';
+  import { postEmail } from '#lib/newsletter/email.ts';
   import ImagePicker from '#lib/components/ImagePicker.svelte';
   import PostPreview from '#lib/components/PostPreview.svelte';
   import MarkdownField from '#lib/components/MarkdownField.svelte';
@@ -35,16 +37,21 @@
     published: boolean;
   };
 
+  type Newsletter = { configured: boolean; confirmed: number; issueId: string | null };
+
   let {
     post = null,
     form = null,
     images = [],
-    imageError = null
+    imageError = null,
+    newsletter = null
   }: {
     post?: PostFields | null;
     form?: Fields | null;
     images?: BlogImage[];
     imageError?: string | null;
+    /** Null hides the "email subscribers" button. */
+    newsletter?: Newsletter | null;
   } = $props();
 
   const today = new Date().toISOString().slice(0, 10);
@@ -68,6 +75,29 @@
   let pendingHref: string | null = null;
   let pendingForm: HTMLFormElement | null = null;
   let confirmOpen = $state(false);
+  let saveForm = $state<HTMLFormElement | null>(null);
+  let notifyButton = $state<HTMLButtonElement | null>(null);
+  let emailDialog = $state<HTMLDialogElement | null>(null);
+  let emailPreviewHtml = $state('');
+
+  /** Already published when the page loaded: the button only emails, it doesn't publish. */
+  const wasPublished = untrack(() => post?.published ?? false);
+  const canEmail = $derived(Boolean(newsletter && !newsletter.issueId));
+
+  function openEmailDialog() {
+    emailPreviewHtml = postEmail(
+      { title, description, image, slug: slug || slugify(title) },
+      { unsubscribeUrl: '#unsubscribe', assetOrigin: window.location.origin, webFonts: false }
+    ).html;
+    emailDialog?.showModal();
+  }
+
+  function publishAndEmail() {
+    emailDialog?.close();
+    if (saveForm && notifyButton && saveForm.reportValidity()) {
+      saveForm.requestSubmit(notifyButton);
+    }
+  }
 
   const initial = untrack(() => ({
     title,
@@ -238,7 +268,7 @@
     </div>
 
     <div class="split-write">
-      <form method="POST" action="?/save" onsubmit={allowSave}>
+      <form method="POST" action="?/save" onsubmit={allowSave} bind:this={saveForm}>
         {#if form?.error}
           <p class="error">{form.error}</p>
         {/if}
@@ -314,6 +344,25 @@
 
         <div class="bar">
           <button class="solid" type="submit">Save post</button>
+          {#if canEmail}
+            <button
+              class="solid"
+              type="button"
+              disabled={!newsletter?.configured}
+              title={newsletter?.configured ? undefined : 'Mailtrap is not configured'}
+              onclick={openEmailDialog}
+              >{wasPublished ? 'Save & email subscribers' : 'Publish & email subscribers'}</button
+            >
+            <button
+              bind:this={notifyButton}
+              type="submit"
+              name="notify"
+              value="1"
+              hidden
+              tabindex="-1"
+              aria-hidden="true">Publish and email</button
+            >
+          {/if}
         </div>
       </form>
     </div>
@@ -350,6 +399,29 @@
     }}
   />
 
+  <dialog class="email-dialog" bind:this={emailDialog} aria-labelledby="email-title">
+    <h2 id="email-title">
+      {wasPublished ? 'Email' : 'Publish and email'} to {newsletter?.confirmed ?? 0} confirmed subscriber{newsletter?.confirmed ===
+      1
+        ? ''
+        : 's'}?
+    </h2>
+    <p>
+      {wasPublished ? 'The post is saved,' : 'The post goes live,'} and this email goes to everyone confirmed.
+      Up to 130 send now (Mailtrap's free plan allows 150 a day); the rest follow with the daily run.
+      A post can only be emailed once.
+    </p>
+    {#if emailPreviewHtml}
+      <EmailPreview html={emailPreviewHtml} subject={title} preheader={description} />
+    {/if}
+    <div class="bar">
+      <button type="button" class="solid" onclick={() => emailDialog?.close()}>Cancel</button>
+      <button type="button" class="text" onclick={publishAndEmail}
+        >{wasPublished ? 'Save & email' : 'Publish & email'}</button
+      >
+    </div>
+  </dialog>
+
   <dialog class="leave" bind:this={leaveDialog} aria-labelledby="leave-title" onclose={stay}>
     <h2 id="leave-title">Leave without saving?</h2>
     <p>This post has not been saved. Leaving now discards what you've written.</p>
@@ -368,6 +440,34 @@
 />
 
 <style>
+  .email-dialog {
+    width: min(44rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.25rem 1.35rem 1.35rem;
+    overflow-y: auto;
+    border: 1px solid var(--card-border);
+    background: var(--dialog-bg);
+    color: var(--ink);
+  }
+
+  .email-dialog::backdrop {
+    background: var(--dialog-backdrop);
+  }
+
+  .email-dialog h2 {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 500;
+  }
+
+  .email-dialog > p {
+    margin: 0.7rem 0 1rem;
+    color: var(--ink-muted);
+    font-size: 1.1rem;
+    line-height: 1.4;
+  }
+
   .leave {
     width: min(28rem, calc(100vw - 2rem));
     margin: auto;

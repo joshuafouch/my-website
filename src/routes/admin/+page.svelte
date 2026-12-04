@@ -27,6 +27,11 @@
           meta: 'Personal about page, portraits, and music'
         },
         {
+          href: resolve('/admin/newsletter'),
+          name: 'Newsletter',
+          meta: 'Subscribers, letters, and post emails'
+        },
+        {
           href: resolve('/admin/resume'),
           name: 'Resume',
           meta: 'Upload and replace the resume PDF'

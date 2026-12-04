@@ -372,12 +372,168 @@ export type Database = {
         };
         Relationships: [];
       };
+      subscribers: {
+        Row: {
+          id: string;
+          email: string;
+          status: 'pending' | 'confirmed' | 'unsubscribed';
+          source: 'blog' | 'post' | 'footer' | 'admin';
+          token: string;
+          created_at: string;
+          confirm_sent_at: string | null;
+          confirmed_at: string | null;
+          unsubscribed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          email: string;
+          status?: 'pending' | 'confirmed' | 'unsubscribed';
+          source?: 'blog' | 'post' | 'footer' | 'admin';
+          token?: string;
+          created_at?: string;
+          confirm_sent_at?: string | null;
+          confirmed_at?: string | null;
+          unsubscribed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          status?: 'pending' | 'confirmed' | 'unsubscribed';
+          source?: 'blog' | 'post' | 'footer' | 'admin';
+          token?: string;
+          created_at?: string;
+          confirm_sent_at?: string | null;
+          confirmed_at?: string | null;
+          unsubscribed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      newsletter_issues: {
+        Row: {
+          id: string;
+          kind: 'post' | 'custom';
+          post_id: string | null;
+          subject: string;
+          preheader: string;
+          body: string;
+          status: 'draft' | 'sending' | 'sent';
+          created_at: string;
+          updated_at: string;
+          queued_at: string | null;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          kind?: 'post' | 'custom';
+          post_id?: string | null;
+          subject: string;
+          preheader?: string;
+          body?: string;
+          status?: 'draft' | 'sending' | 'sent';
+          created_at?: string;
+          updated_at?: string;
+          queued_at?: string | null;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          kind?: 'post' | 'custom';
+          post_id?: string | null;
+          subject?: string;
+          preheader?: string;
+          body?: string;
+          status?: 'draft' | 'sending' | 'sent';
+          created_at?: string;
+          updated_at?: string;
+          queued_at?: string | null;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'newsletter_issues_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: true;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
+      newsletter_deliveries: {
+        Row: {
+          id: number;
+          issue_id: string;
+          subscriber_id: string;
+          status: 'queued' | 'sent' | 'failed';
+          attempts: number;
+          error: string | null;
+          created_at: string;
+          sent_at: string | null;
+        };
+        Insert: {
+          id?: never;
+          issue_id: string;
+          subscriber_id: string;
+          status?: 'queued' | 'sent' | 'failed';
+          attempts?: number;
+          error?: string | null;
+          created_at?: string;
+          sent_at?: string | null;
+        };
+        Update: {
+          id?: never;
+          issue_id?: string;
+          subscriber_id?: string;
+          status?: 'queued' | 'sent' | 'failed';
+          attempts?: number;
+          error?: string | null;
+          created_at?: string;
+          sent_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'newsletter_deliveries_issue_id_fkey';
+            columns: ['issue_id'];
+            isOneToOne: false;
+            referencedRelation: 'newsletter_issues';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'newsletter_deliveries_subscriber_id_fkey';
+            columns: ['subscriber_id'];
+            isOneToOne: false;
+            referencedRelation: 'subscribers';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
+      newsletter_sends: {
+        Row: { id: number; kind: string; sent_at: string };
+        Insert: { id?: never; kind: string; sent_at?: string };
+        Update: { id?: never; kind?: string; sent_at?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
       admin_storage_usage: {
         Args: { bucket_ids: string[] };
         Returns: Json;
+      };
+      newsletter_subscribe: {
+        Args: { p_email: string; p_source: string };
+        Returns: string | null;
+      };
+      newsletter_confirm: {
+        Args: { p_token: string };
+        Returns: string | null;
+      };
+      newsletter_unsubscribe: {
+        Args: { p_token: string };
+        Returns: boolean;
+      };
+      newsletter_queue_issue: {
+        Args: { p_issue: string };
+        Returns: number;
       };
     };
     Enums: Record<string, never>;

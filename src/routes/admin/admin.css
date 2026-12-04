@@ -1081,3 +1081,291 @@ select optgroup {
     grid-template-columns: 1fr;
   }
 }
+
+/* Newsletter (admin/newsletter): subscriber table, status badges, issues and their previews. */
+.studio .nl-tabs {
+  display: flex;
+  gap: 1.25rem;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+}
+
+.studio .nl-tabs a {
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid transparent;
+}
+
+.studio .nl-tabs a[aria-current='page'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink-accent);
+}
+
+.studio .nl-flash {
+  margin: 0 0 0.8rem;
+  color: var(--ink-accent);
+}
+
+.studio .nl-counts .meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+}
+
+.studio .nl-counts small {
+  color: var(--ink-faint);
+  font-size: 1rem;
+}
+
+/* Confirmed reads as solid, pending as dashed: different in shape and weight, not only hue. */
+.studio .nl-confirmed {
+  border-top: 2px solid var(--ink-accent);
+}
+
+.studio .nl-pending {
+  border-top: 2px dashed var(--border-strong);
+}
+
+.studio .nl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.studio .nl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.studio .nl-filters button[aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-accent);
+  text-underline-offset: 0.3em;
+}
+
+.studio .nl-search {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.studio .nl-search input {
+  width: 100%;
+  min-height: 2.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.studio .nl-export {
+  color: var(--ink-muted);
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+}
+
+.studio .nl-table-wrap {
+  overflow-x: auto;
+}
+
+.studio .nl-table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+}
+
+.studio .nl-table th {
+  padding: 0.5rem 0.6rem;
+  color: var(--ink-faint);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: lowercase;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.studio .nl-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.studio .nl-table .email {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.88rem;
+  word-break: break-all;
+}
+
+.studio .nl-table .date {
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.studio .nl-table tr.gone .email {
+  color: var(--ink-faint);
+}
+
+.studio .nl-table .actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.studio .nl-table .actions form {
+  display: inline;
+}
+
+.studio .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.studio .badge svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.studio .badge.confirmed,
+.studio .badge.sent {
+  border-color: var(--ink-accent);
+  background: color-mix(in oklab, var(--ink-accent) 22%, transparent);
+  color: var(--ink);
+}
+
+.studio .badge.pending,
+.studio .badge.draft {
+  border-style: dashed;
+  color: var(--ink);
+}
+
+.studio .badge.unsubscribed {
+  border-color: var(--border-subtle);
+  color: var(--ink-faint);
+}
+
+.studio .badge.sending {
+  border-color: var(--nord8);
+  color: var(--ink);
+}
+
+.studio .nl-issues {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.studio .nl-issues a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border-subtle);
+  color: inherit;
+  text-decoration: none;
+}
+
+.studio .nl-issues a:hover .name,
+.studio .nl-issues a:focus-visible .name {
+  color: var(--ink-accent);
+}
+
+.studio .nl-issue-copy {
+  display: grid;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.studio .nl-issue-copy .name {
+  font-size: 1.3rem;
+}
+
+.studio .nl-progress {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 14rem;
+}
+
+.studio .nl-bar {
+  display: flex;
+  height: 0.45rem;
+  overflow: hidden;
+  background: var(--border-subtle);
+}
+
+.studio .nl-bar .sent {
+  background: var(--ink-accent);
+}
+
+.studio .nl-bar .failed {
+  background: #bf616a;
+}
+
+.studio .nl-sending {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.studio .nl-sending .bar {
+  margin-top: 0.25rem;
+}
+
+.studio .nl-issue {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+@container (min-width: 60rem) {
+  .studio .nl-issue {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.studio .nl-issue-preview h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.studio .nl-delete {
+  margin-top: 0.75rem;
+}
+
+.studio .nl-facts {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.studio .nl-facts dt {
+  color: var(--ink-faint);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+
+.studio .nl-facts dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.15rem;
+}
