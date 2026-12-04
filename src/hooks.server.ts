@@ -2,6 +2,7 @@ import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public';
 import { createServerClient } from '@supabase/ssr';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { dangerouslyDeleteByTag } from '@vercel/functions';
+import { dev } from '$app/env';
 
 /** Vercel CDN cache tag on every cached public response; purged after admin writes. */
 const CONTENT_TAG = 'content';
@@ -20,7 +21,22 @@ const PUBLIC_CDN_CACHE = 'public, max-age=3600, stale-while-revalidate=86400';
 const NOT_FOUND_CDN_CACHE = 'public, max-age=300';
 
 /** Admin POSTs that don't change site content (no purge needed). */
-const AUTH_ONLY_POSTS = /^\/admin\/(login(\/mfa)?|logout|mfa)\/?$/;
+const AUTH_ONLY_POSTS = /^\/admin\/(login(\/mfa)?|logout|mfa|newsletter(\/.*)?)\/?$/;
+
+/**
+ * Mail apps' one-click unsubscribe (RFC 8058) POSTs a form from their own servers, with no Origin
+ * header, so Kit's built-in CSRF check (turned off in vite.config.ts with trustedOrigins: ['*']) would
+ * refuse it. The same check runs here instead, for every route but that one.
+ */
+const ONE_CLICK_UNSUBSCRIBE = /^\/newsletter\/unsubscribe\/[0-9a-f-]{36}\/?$/i;
+const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
+
+function isCrossSiteForm(request: Request, url: URL) {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return false;
+  const type = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+  if (type && !FORM_TYPES.includes(type)) return false;
+  return request.headers.get('origin') !== url.origin;
+}
 
 /**
  * The admin session cookies. @supabase/ssr sets them readable by page scripts and for 400 days;
@@ -34,6 +50,13 @@ const isAdminPath = (value: string | null | undefined) =>
 
 export const handle: Handle = async ({ event, resolve }) => {
   const path = event.url.pathname;
+
+  if (!dev && isCrossSiteForm(event.request, event.url) && !ONE_CLICK_UNSUBSCRIBE.test(path)) {
+    return new Response(`Cross-site ${event.request.method} form submissions are forbidden`, {
+      status: 403,
+      headers: { 'content-type': 'text/plain' }
+    });
+  }
   // The route id as well as the raw path: an encoded path (/%61dmin) still routes to the admin.
   const adminArea = isAdminPath(path) || isAdminPath(event.route.id);
 

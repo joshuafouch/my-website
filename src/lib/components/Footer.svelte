@@ -1,9 +1,16 @@
+<script lang="ts">
+  import NewsletterSignup from '#lib/components/NewsletterSignup.svelte';
+</script>
+
 <footer class="site-footer font-serif">
   <p>
     &copy; {new Date().getFullYear()} Joshua Fouch
     <br />
     <em>Omnia ad Jesum per Mariam!</em>
   </p>
+  <div class="subscribe">
+    <NewsletterSignup variant="compact" source="footer" />
+  </div>
 </footer>
 
 <style>
@@ -17,6 +24,11 @@
     padding: 2.5rem 1.5rem calc(2rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border-subtle);
     color: var(--ink-muted);
+  }
+
+  .subscribe {
+    flex: 0 1 22rem;
+    min-width: min(100%, 16rem);
   }
 
   p {

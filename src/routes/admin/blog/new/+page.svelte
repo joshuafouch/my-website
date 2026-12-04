@@ -14,4 +14,4 @@
   <a class="quiet-link" href={resolve('/admin/blog')}>All posts</a>
 </header>
 
-<PostEditor {form} images={data.images} imageError={data.imageError} />
+<PostEditor {form} images={data.images} imageError={data.imageError} newsletter={data.newsletter} />

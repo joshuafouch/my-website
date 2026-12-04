@@ -5,21 +5,44 @@ import {
   savePostFromForm,
   uploadBlogImageFromForm
 } from '#lib/server/admin-posts.ts';
+import { mailtrapConfigured } from '#lib/server/newsletter/mailtrap.ts';
+import { emailPost, postNewsletterState } from '#lib/server/newsletter/service.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
   await requireAdmin(locals.supabase);
-  return listBlogImages(locals.supabase);
+  const [images, newsletter] = await Promise.all([
+    listBlogImages(locals.supabase),
+    postNewsletterState(locals.supabase, null)
+  ]);
+  return { ...images, newsletter };
 };
 
 export const actions: Actions = {
   save: async ({ request, locals }) => {
     await requireAdmin(locals.supabase);
     const form = await request.formData();
+    const notify = form.get('notify') === '1';
+    if (notify) {
+      if (!mailtrapConfigured()) return fail(400, { error: 'Mailtrap is not configured.' });
+      form.set('published', 'on');
+    }
     const result = await savePostFromForm(locals.supabase, form);
 
     if ('error' in result) {
       return fail(400, { error: result.error, ...result.values });
+    }
+
+    if (notify) {
+      // The post is saved either way; the email's outcome rides along in the URL.
+      const outcome = await emailPost(locals.supabase, result.slug).then(
+        (sent) => `&emailed=${sent.sent}`,
+        (emailError: unknown) => {
+          console.error('[newsletter] emailing the post failed', emailError);
+          return '&emailError=1';
+        }
+      );
+      redirect(303, `/admin/blog/${result.slug}?saved=1${outcome}`);
     }
 
     redirect(303, `/admin/blog/${result.slug}?saved=1`);

@@ -45,6 +45,8 @@ export default defineConfig(({ command, mode }) => {
         adapter: adapter({
           runtime: 'nodejs24.x'
         }),
+        // Checked in hooks.server.ts instead, which lets mail apps' one-click unsubscribe through.
+        csrf: { trustedOrigins: ['*'] },
         // Hashes, not nonces: public pages are cached at the CDN, and a cached nonce would be the
         // same for every visitor. Kit hashes its own inline scripts per response; app.html's are
         // hashed above.
