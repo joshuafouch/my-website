@@ -16,9 +16,13 @@
     <h1>You're off the list</h1>
     <p class="lede">No more emails from joshuafouch.com. Thanks for reading.</p>
     <p class="back"><a href={resolve('/blog')}>› back to the blog</a></p>
-  {:else if !data.valid}
+  {:else if form?.unknown || !data.valid}
     <h1>This link isn't valid</h1>
-    <p class="lede">Use the unsubscribe link at the bottom of any newsletter email.</p>
+    <p class="lede">
+      It doesn't match a subscription, so nothing changed. Test emails sent to someone who isn't
+      subscribed use a link like this. To unsubscribe, use the link at the bottom of a newsletter
+      email you received as a subscriber.
+    </p>
   {:else}
     <p class="kicker font-mono">newsletter</p>
     <h1>Unsubscribe?</h1>

@@ -17,7 +17,7 @@ export const actions: Actions = {
   default: async ({ params, locals }) => {
     if (!UUID.test(params.token)) return fail(400, { error: 'This link is not valid.' });
 
-    const { error } = await locals.supabase.rpc('newsletter_unsubscribe', {
+    const { data: matched, error } = await locals.supabase.rpc('newsletter_unsubscribe', {
       p_token: params.token
     });
     if (error) {
@@ -25,6 +25,8 @@ export const actions: Actions = {
       return fail(500, { error: 'Something went wrong. Try again in a minute.' });
     }
 
+    // False when the token matches no one, e.g. a dry-run email sent to someone not subscribed.
+    if (!matched) return { unknown: true };
     return { unsubscribed: true };
   }
 };
