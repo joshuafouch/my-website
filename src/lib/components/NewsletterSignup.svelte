@@ -45,7 +45,10 @@
         return async ({ result }) => {
           if (result.type === 'success') {
             phase = 'done';
-            message = String(result.data?.message ?? 'Check your inbox to confirm.');
+            message = String(
+              result.data?.message ??
+                'Check your email for the confirmation link to finish subscribing.'
+            );
           } else if (result.type === 'failure') {
             phase = 'error';
             message = String(result.data?.error ?? 'Something went wrong. Try again.');
