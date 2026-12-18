@@ -301,9 +301,8 @@ export function confirmEmail(confirmUrl: string, common: Omit<Common, 'unsubscri
   const subject = 'Confirm your subscription';
   const preheader = "One click and you're on the list.";
   const content =
-    kicker('one more step') +
     title(subject, '0 0 16px') +
-    `<p style="margin:0">Confirm to get new posts from joshuafouch.com by email.</p>` +
+    `<p style="margin:0">Confirm to get new posts from Joshua's website via email.</p>` +
     button(confirmUrl, 'confirm subscription') +
     `<p class="em-faint" style="margin:24px 0 0;font-size:14px;line-height:1.55;color:${C.faint}">Didn't sign up? Ignore this email.</p>`;
 
@@ -318,24 +317,23 @@ export function confirmEmail(confirmUrl: string, common: Omit<Common, 'unsubscri
       crumb: 'newsletter',
       content
     }),
-    text: `Confirm your subscription\n\nConfirm to get new posts from joshuafouch.com by email:\n${confirmUrl}\n\nDidn't sign up? Ignore this email.${textFooter(null)}`
+    text: `Confirm your subscription\n\nConfirm to get new posts from Joshua's website via email:\n${confirmUrl}\n\nDidn't sign up? Ignore this email.${textFooter(null)}`
   };
 }
 
 export function welcomeEmail(common: Common): Email {
-  const subject = 'Welcome aboard';
+  const subject = 'Welcome, friend';
   const preheader = "You'll get an email when there's a new post.";
   const content =
-    kicker("you're on the list") +
     title(subject, '0 0 16px') +
-    `<p style="margin:0">You'll get an email when there's something new. That's all.</p>` +
+    `<p style="margin:0">You'll get an email when Josh posts something new. (Don't worry, he doesn't spam.)</p>` +
     button(`${siteUrl}/blog`, 'read the blog');
 
   return {
     subject,
     preheader,
     html: shell({ ...common, subject, preheader, crumb: 'newsletter', content }),
-    text: `Welcome aboard\n\nYou'll get an email when there's something new. That's all.\n\nRead the blog: ${siteUrl}/blog${textFooter(common.unsubscribeUrl)}`
+    text: `Welcome, friend\n\nYou'll get an email when Josh posts something new. (Don't worry, he doesn't spam.)\n\nRead the blog: ${siteUrl}/blog${textFooter(common.unsubscribeUrl)}`
   };
 }
 
