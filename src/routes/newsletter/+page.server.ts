@@ -7,7 +7,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SOURCES = new Set(['blog', 'post', 'footer']);
 
 /** The same answer whether the address is new, pending or already confirmed. */
-const CHECK_INBOX = 'Almost there. Check your inbox to confirm.';
+const CHECK_INBOX =
+  "Almost there! Check your email for the confirmation link to finish subscribing. (If you don't see it, check your spam folder.)";
 
 export const actions: Actions = {
   subscribe: async ({ request, locals }) => {

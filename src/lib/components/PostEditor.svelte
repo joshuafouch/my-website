@@ -89,12 +89,15 @@
   let testTo = $state(untrack(() => newsletter?.adminEmail ?? ''));
   let testing = $state(false);
   let testResult = $state<{ ok: boolean; text: string } | null>(null);
+  // Opened from "Send test email": the dialog only offers the dry run, never the real send.
+  let testOnly = $state(false);
 
   /** Already published when the page loaded: the button only emails, it doesn't publish. */
   const wasPublished = untrack(() => post?.published ?? false);
   const canEmail = $derived(Boolean(newsletter && !newsletter.issueId));
 
-  function openEmailDialog() {
+  function openEmailDialog(onlyTest = false) {
+    testOnly = onlyTest;
     emailPreviewHtml = postEmail(
       { title, description, image, slug: slug || slugify(title) },
       { unsubscribeUrl: '#unsubscribe', assetOrigin: window.location.origin, webFonts: false }
@@ -381,13 +384,26 @@
 
         <div class="bar">
           <button class="solid" type="submit">Save post</button>
+          {#if newsletter}
+            <button
+              class="solid"
+              type="button"
+              disabled={!newsletter.configured || !title.trim()}
+              title={newsletter.configured
+                ? title.trim()
+                  ? undefined
+                  : 'Give the post a title first'
+                : 'Mailtrap is not configured'}
+              onclick={() => openEmailDialog(true)}>Send test email</button
+            >
+          {/if}
           {#if canEmail}
             <button
               class="solid"
               type="button"
               disabled={!newsletter?.configured}
               title={newsletter?.configured ? undefined : 'Mailtrap is not configured'}
-              onclick={openEmailDialog}
+              onclick={() => openEmailDialog()}
               >{wasPublished ? 'Save & email subscribers' : 'Publish & email subscribers'}</button
             >
             <button
@@ -437,22 +453,32 @@
   />
 
   <dialog class="email-dialog" bind:this={emailDialog} aria-labelledby="email-title">
-    <h2 id="email-title">
-      {wasPublished ? 'Email' : 'Publish and email'} to {newsletter?.confirmed ?? 0} confirmed subscriber{newsletter?.confirmed ===
-      1
-        ? ''
-        : 's'}?
-    </h2>
-    <p>
-      {wasPublished ? 'The post is saved,' : 'The post goes live,'} and this email goes to everyone confirmed.
-      Up to 130 send now (Mailtrap's free plan allows 150 a day); the rest follow with the daily run.
-      A post can only be emailed once.
-    </p>
-    <fieldset class="dry-run">
-      <legend>Dry run first</legend>
+    {#if testOnly}
+      <h2 id="email-title">Send a test of this post's email</h2>
       <p>
-        Send one [Test] copy to yourself or anyone. Nothing is published or sent to subscribers.
+        One [Test] copy goes to the address below. Nothing is published, saved or sent to
+        subscribers.
       </p>
+    {:else}
+      <h2 id="email-title">
+        {wasPublished ? 'Email' : 'Publish and email'} to {newsletter?.confirmed ?? 0} confirmed subscriber{newsletter?.confirmed ===
+        1
+          ? ''
+          : 's'}?
+      </h2>
+      <p>
+        {wasPublished ? 'The post is saved,' : 'The post goes live,'} and this email goes to everyone
+        confirmed. Up to 130 send now (Mailtrap's free plan allows 150 a day); the rest follow with the
+        daily run. A post can only be emailed once.
+      </p>
+    {/if}
+    <fieldset class="dry-run">
+      <legend>{testOnly ? 'Send to' : 'Dry run first'}</legend>
+      {#if !testOnly}
+        <p>
+          Send one [Test] copy to yourself or anyone. Nothing is published or sent to subscribers.
+        </p>
+      {/if}
       <div class="dry-run-row">
         <label class="field">
           <span class="sr-only">Send a test to</span>
@@ -482,10 +508,14 @@
       <EmailPreview html={emailPreviewHtml} subject={title} preheader={description} />
     {/if}
     <div class="bar">
-      <button type="button" class="solid" onclick={() => emailDialog?.close()}>Cancel</button>
-      <button type="button" class="text" onclick={publishAndEmail}
-        >{wasPublished ? 'Save & email' : 'Publish & email'}</button
+      <button type="button" class="solid" onclick={() => emailDialog?.close()}
+        >{testOnly ? 'Done' : 'Cancel'}</button
       >
+      {#if !testOnly}
+        <button type="button" class="text" onclick={publishAndEmail}
+          >{wasPublished ? 'Save & email' : 'Publish & email'}</button
+        >
+      {/if}
     </div>
   </dialog>
 

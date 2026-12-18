@@ -265,8 +265,6 @@
         <text {x} {y} class="star">+</text>
       {/each}
       <text x={POLARIS[0]} y={POLARIS[1]} class="star polaris">+</text>
-      <text x="210" y="48" class="label" text-anchor="middle">polaris</text>
-      <text x="22" y="160" class="label">ursa major</text>
     </svg>
 
     <div class="moon">
@@ -394,12 +392,6 @@
 
   .dipper .polaris {
     font-size: 24px;
-  }
-
-  .dipper .label {
-    fill: var(--ink-faint);
-    font-size: 9px;
-    letter-spacing: 0.06em;
   }
 
   .moon {

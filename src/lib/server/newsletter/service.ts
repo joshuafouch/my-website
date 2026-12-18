@@ -288,13 +288,16 @@ export function sendWelcome(to: string, token: string) {
 }
 
 const TEST_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** A token that matches no subscriber, so the test's unsubscribe link works but changes nothing. */
+/**
+ * For test addresses that aren't subscribed: a token that matches no one, so the link opens the
+ * unsubscribe page, which says it matched no subscription.
+ */
 const TEST_UNSUBSCRIBE = unsubscribeUrlFor('00000000-0000-0000-0000-000000000000');
 
 /**
  * A dry run: one copy of an issue to any address. It goes out on the bulk stream with the same
- * headers as the real send, so it also checks Mailtrap's bulk setup. Nothing is queued and no
- * subscriber is touched; it counts against today's quota like any other email.
+ * headers as the real send, so it also checks Mailtrap's bulk setup. Nothing is queued; it counts
+ * against today's quota like any other email.
  */
 export async function sendTestEmail(
   db: Client,
@@ -305,11 +308,21 @@ export async function sendTestEmail(
   if (!TEST_ADDRESS.test(address) || address.length > 254) {
     return { ok: false, error: "That doesn't look like an email address." };
   }
-  const email = build(TEST_UNSUBSCRIBE);
+  // A test to someone already on the list carries their real unsubscribe link, so testing it
+  // works exactly like it will in a real issue.
+  const { data: subscriber } = await db
+    .from('subscribers')
+    .select('token')
+    .ilike('email', address.replace(/[\\%_]/g, '\\$&'))
+    .neq('status', 'unsubscribed')
+    .maybeSingle();
+  const unsubscribeUrl = subscriber ? unsubscribeUrlFor(subscriber.token) : TEST_UNSUBSCRIBE;
+
+  const email = build(unsubscribeUrl);
   const sent = await sendEmail(
     address,
     { ...email, subject: `[Test] ${email.subject}` },
-    { stream: 'bulk', category: 'test', unsubscribeUrl: TEST_UNSUBSCRIBE }
+    { stream: 'bulk', category: 'test', unsubscribeUrl }
   );
   if (sent.ok) await db.from('newsletter_sends').insert({ kind: 'test' });
   return sent;

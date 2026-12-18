@@ -53,7 +53,7 @@
     ready = true;
   }
 
-  /** The terminal loader stays up long enough to type its command and fill its bar (CSS, below). */
+  /** The loader stays up long enough to fill its bar (CSS, below). */
   const LOADER_MIN_MS = 700;
   /** Never hold the page longer than this for the photo; the text doesn't need it. */
   const LOADER_MAX_MS = 1100;
@@ -126,20 +126,12 @@
   class:faded-in={fadedIn}
 >
   {#if !returning}
-    <!-- A fake download in a full-screen terminal: the command types out, then a progress bar
-         fills. Plain CSS, so it runs in the first paint, before hydration. -->
+    <!-- The jaf mark over a hairline that fills, with a quiet "loading" and a blinking block
+         caret. Plain CSS, so it runs in the first paint, before hydration. -->
     <div class="loader" aria-hidden="true">
       <div class="loader-mark"><JafMark /></div>
-      <div class="term font-mono">
-        <div>
-          <span class="prompt">~ $ </span><span class="cmd">curl -sL https://joshuafouch.com</span>
-        </div>
-        <div class="progress">
-          <span class="dim">[</span><span class="track"
-            >--------------------<span class="fill">####################</span></span
-          ><span class="dim">]</span> <span class="pct"></span><span class="caret"></span>
-        </div>
-      </div>
+      <div class="loader-bar"><div class="loader-fill"></div></div>
+      <div class="loader-caption font-mono">loading<span class="loader-caret"></span></div>
     </div>
   {/if}
 
@@ -265,12 +257,6 @@
 </section>
 
 <style>
-  @property --pct {
-    syntax: '<integer>';
-    inherits: false;
-    initial-value: 0;
-  }
-
   .landing {
     isolation: isolate;
     height: 100svh;
@@ -292,7 +278,7 @@
       max(0.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   }
 
-  /* ---- Loader: a full-screen terminal ---------------------------------------------------- */
+  /* ---- Loader: the jaf mark and a filling hairline -------------------------------------- */
 
   /* Visible in the first paint (a fade-in animation can't start until hydration frees the main
      thread, which held it invisible for ~0.5s), then fades out as the content rises in. */
@@ -304,12 +290,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1.25rem;
+    gap: 1.75rem;
     padding: 1.5rem;
     background: var(--ground);
   }
 
-  /* The jaf mark, centred above the terminal lines. Its outline follows the ink colour. */
+  /* The jaf mark, centred above the bar. Its outline follows the ink colour. */
   .loader-mark {
     width: 5.5rem;
     height: 5.5rem;
@@ -330,100 +316,50 @@
     }
   }
 
-  .term {
-    color: var(--ink-muted);
-    font-size: 0.78rem;
-    line-height: 1.9;
-  }
-
-  .prompt,
-  .cmd,
-  .track {
-    white-space: pre;
-  }
-
-  .prompt {
-    color: color-mix(in oklab, var(--ink-accent) 75%, transparent);
-  }
-
-  /* The command types out, a character a step. */
-  .cmd {
-    display: inline-block;
-    width: 0;
-    overflow: hidden;
-    vertical-align: bottom;
-    animation: type-cmd 260ms steps(32) 40ms forwards;
-  }
-
-  @keyframes type-cmd {
-    to {
-      width: 32ch;
-    }
-  }
-
-  .progress {
-    opacity: 0;
-    animation: appear 0s 320ms forwards;
-  }
-
-  @keyframes appear {
-    to {
-      opacity: 1;
-    }
-  }
-
-  .dim {
-    color: var(--ink-faint);
-  }
-
-  .track {
+  /* A 1px track; the fill scales in (a compositor animation, so a busy main thread can't stall
+     it) and is full by LOADER_MIN_MS. */
+  .loader-bar {
     position: relative;
-    display: inline-block;
-    color: color-mix(in oklab, var(--ink-faint) 45%, transparent);
-  }
-
-  .fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 0;
+    width: 10.5rem;
+    height: 1px;
     overflow: hidden;
-    color: color-mix(in oklab, var(--ink-accent) 75%, transparent);
-    animation: term-fill 330ms steps(20) 330ms forwards;
+    background: color-mix(in oklab, var(--ink) 16%, transparent);
   }
 
-  @keyframes term-fill {
+  .loader-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: loader-fill 650ms cubic-bezier(0.4, 0, 0.2, 1) 40ms forwards;
+  }
+
+  @keyframes loader-fill {
     to {
-      width: 20ch;
+      transform: scaleX(1);
     }
   }
 
-  .pct {
-    counter-reset: pct var(--pct);
-    animation: count 330ms steps(20) 330ms forwards;
+  /* The one terminal touch: a small mono caption and a block caret. */
+  .loader-caption {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ink-faint);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
   }
 
-  .pct::after {
-    content: counter(pct) '%';
+  .loader-caret {
+    width: 0.4rem;
+    height: 0.8rem;
+    background: currentColor;
+    opacity: 0.7;
+    animation: loader-blink 1.05s steps(1) infinite;
   }
 
-  @keyframes count {
-    to {
-      --pct: 100;
-    }
-  }
-
-  .caret {
-    display: inline-block;
-    width: 0.5em;
-    height: 1em;
-    margin-left: 0.4em;
-    vertical-align: -0.16em;
-    background: var(--ink-accent);
-    opacity: 0.55;
-    animation: blink 1.05s steps(1) infinite;
-  }
-
-  @keyframes blink {
+  @keyframes loader-blink {
     50% {
       visibility: hidden;
     }
@@ -782,10 +718,6 @@
     .dot {
       padding-inline: 0.6rem;
     }
-
-    .term {
-      font-size: 0.72rem;
-    }
   }
 
   @media (max-width: 520px) {
@@ -806,15 +738,12 @@
       animation-duration: 1ms;
     }
 
-    .cmd,
-    .fill,
-    .progress,
-    .pct {
+    .loader-fill {
       animation-duration: 1ms;
       animation-delay: 0ms;
     }
 
-    .caret {
+    .loader-caret {
       animation: none;
     }
 
@@ -835,15 +764,12 @@
     animation-duration: 1ms;
   }
 
-  :global(html[data-motion='off']) .cmd,
-  :global(html[data-motion='off']) .fill,
-  :global(html[data-motion='off']) .progress,
-  :global(html[data-motion='off']) .pct {
+  :global(html[data-motion='off']) .loader-fill {
     animation-duration: 1ms;
     animation-delay: 0ms;
   }
 
-  :global(html[data-motion='off']) .caret {
+  :global(html[data-motion='off']) .loader-caret {
     animation: none;
   }
 
