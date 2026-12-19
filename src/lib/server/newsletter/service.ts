@@ -90,7 +90,10 @@ export async function prepareIssueEmail(
       .eq('id', issue.post_id)
       .maybeSingle();
     if (error) throw new Error(`Could not load the post: ${error.message}`);
-    if (post) return (unsubscribeUrl) => postEmail(post, { unsubscribeUrl, ...options });
+    // A post's issue keeps the personal note written for its email (if any) in its body.
+    const note = issue.body.trim() || null;
+    if (post)
+      return (unsubscribeUrl) => postEmail({ ...post, note }, { unsubscribeUrl, ...options });
   }
   const bodyHtml = await renderMarkdown(issue.body);
   const date = issue.queued_at ? new Date(issue.queued_at) : new Date();
@@ -240,22 +243,43 @@ export async function sendIssue(db: Client, issueId: string) {
   return { queuedForIssue: queued ?? 0, sent: drained.sent, failed: drained.failed };
 }
 
-/** The post's issue, created on first use. Null if it was already sent (or is sending). */
+/**
+ * The post's issue, created on first use, carrying `note` (the email's personal note; empty means
+ * the post's description). Null if it was already sent (or is sending).
+ */
 export async function issueForPost(
   db: Client,
-  post: { id: string; title: string; description: string }
+  post: { id: string; title: string; description: string },
+  note = ''
 ): Promise<Issue | null> {
+  const preheader = note.trim() || post.description;
   const { data: existing, error } = await db
     .from('newsletter_issues')
     .select('*')
     .eq('post_id', post.id)
     .maybeSingle();
   if (error) throw new Error(`Could not look up the post's email: ${error.message}`);
-  if (existing) return existing.status === 'draft' ? existing : null;
+  if (existing) {
+    if (existing.status !== 'draft') return null;
+    const { data: updated, error: updateError } = await db
+      .from('newsletter_issues')
+      .update({
+        subject: post.title,
+        preheader,
+        body: note.trim(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', existing.id)
+      .eq('status', 'draft')
+      .select('*')
+      .maybeSingle();
+    if (updateError) throw new Error(`Could not update the post's email: ${updateError.message}`);
+    return updated;
+  }
 
   const { data: created, error: insertError } = await db
     .from('newsletter_issues')
-    .insert({ kind: 'post', post_id: post.id, subject: post.title, preheader: post.description })
+    .insert({ kind: 'post', post_id: post.id, subject: post.title, preheader, body: note.trim() })
     .select('*')
     .single();
   if (insertError) throw new Error(`Could not create the post's email: ${insertError.message}`);
@@ -349,8 +373,11 @@ export async function postNewsletterState(db: Client, postId: string | null) {
   };
 }
 
-/** After a "Publish & email" save: email the post to everyone confirmed. */
-export async function emailPost(db: Client, slug: string) {
+/**
+ * After a "Publish & email" save: email the post to everyone confirmed, with `note` (if any) in
+ * place of the post's description.
+ */
+export async function emailPost(db: Client, slug: string, note = '') {
   const { data: post, error } = await db
     .from('posts')
     .select('id, title, description, published')
@@ -359,7 +386,7 @@ export async function emailPost(db: Client, slug: string) {
   if (error || !post) throw new Error('Could not load the saved post.');
   if (!post.published) throw new Error('Only published posts can be emailed.');
 
-  const issue = await issueForPost(db, post);
+  const issue = await issueForPost(db, post, note);
   if (!issue) return { issueId: null, sent: 0, queued: 0 };
   const result = await sendIssue(db, issue.id);
   return { issueId: issue.id, sent: result.sent, queued: result.queuedForIssue };
