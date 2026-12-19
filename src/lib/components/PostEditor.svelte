@@ -96,7 +96,20 @@
   let saveForm = $state<HTMLFormElement | null>(null);
   let notifyButton = $state<HTMLButtonElement | null>(null);
   let emailDialog = $state<HTMLDialogElement | null>(null);
-  let emailPreviewHtml = $state('');
+  let emailOpen = $state(false);
+  // What goes under the title in the email: the post's description, or a note written for it.
+  let noteMode = $state<'description' | 'custom'>('description');
+  let emailNote = $state('');
+  /** The note sent with the email; empty means the description. */
+  const noteToSend = $derived(noteMode === 'custom' ? emailNote.trim() : '');
+  const emailPreview = $derived(
+    emailOpen
+      ? postEmail(
+          { title, description, image, slug: slug || slugify(title), note: noteToSend },
+          { unsubscribeUrl: '#unsubscribe', assetOrigin: window.location.origin, webFonts: false }
+        )
+      : null
+  );
   // The dry run in the email dialog: one [Test] copy of this post's email to any address.
   let testTo = $state(untrack(() => newsletter?.adminEmail ?? ''));
   let testing = $state(false);
@@ -110,11 +123,8 @@
 
   function openEmailDialog(onlyTest = false) {
     testOnly = onlyTest;
-    emailPreviewHtml = postEmail(
-      { title, description, image, slug: slug || slugify(title) },
-      { unsubscribeUrl: '#unsubscribe', assetOrigin: window.location.origin, webFonts: false }
-    ).html;
     testResult = null;
+    emailOpen = true;
     emailDialog?.showModal();
   }
 
@@ -130,7 +140,8 @@
           title,
           description,
           image,
-          slug: slug || slugify(title)
+          slug: slug || slugify(title),
+          note: noteToSend
         })
       });
       const result: { message?: string; error?: string } = await response.json().catch(() => ({}));
@@ -424,6 +435,7 @@
               tabindex="-1"
               aria-hidden="true">Publish and email</button
             >
+            <input type="hidden" name="email_note" value={noteToSend} />
           {/if}
         </div>
       </form>
@@ -453,7 +465,12 @@
     }}
   />
 
-  <dialog class="email-dialog" bind:this={emailDialog} aria-labelledby="email-title">
+  <dialog
+    class="email-dialog"
+    bind:this={emailDialog}
+    aria-labelledby="email-title"
+    onclose={() => (emailOpen = false)}
+  >
     {#if testOnly}
       <h2 id="email-title">Send a test of this post's email</h2>
       <p>
@@ -473,6 +490,32 @@
         daily run. A post can only be emailed once.
       </p>
     {/if}
+    <fieldset class="note">
+      <legend>Under the title</legend>
+      <label class="note-choice">
+        <input type="radio" name="email-note-mode" value="description" bind:group={noteMode} />
+        The post's short description
+      </label>
+      <label class="note-choice">
+        <input type="radio" name="email-note-mode" value="custom" bind:group={noteMode} />
+        A note of my own
+      </label>
+      {#if noteMode === 'custom'}
+        <label class="field note-field">
+          <span class="sr-only">Your note</span>
+          <textarea
+            rows="4"
+            maxlength="2000"
+            placeholder={description || 'Write a note for this email…'}
+            bind:value={emailNote}></textarea>
+        </label>
+        <p class="note-hint">
+          {emailNote.trim()
+            ? 'Only in this email; the post keeps its description. A blank line starts a new paragraph.'
+            : 'Left empty, the email uses the description.'}
+        </p>
+      {/if}
+    </fieldset>
     <fieldset class="dry-run">
       <legend>{testOnly ? 'Send to' : 'Dry run first'}</legend>
       {#if !testOnly}
@@ -505,8 +548,8 @@
         </p>
       {/if}
     </fieldset>
-    {#if emailPreviewHtml}
-      <EmailPreview html={emailPreviewHtml} subject={title} preheader={description} />
+    {#if emailPreview}
+      <EmailPreview html={emailPreview.html} subject={title} preheader={emailPreview.preheader} />
     {/if}
     <div class="bar">
       <button type="button" class="solid" onclick={() => emailDialog?.close()}
@@ -564,6 +607,46 @@
     color: var(--ink-muted);
     font-size: 1.1rem;
     line-height: 1.4;
+  }
+
+  .note {
+    margin: 0 0 1rem;
+    padding: 0.8rem 0 0.9rem;
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .note legend {
+    padding: 0;
+    color: var(--ink-faint);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+  }
+
+  .note-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.4rem 0 0;
+    font-size: 1.05rem;
+    cursor: pointer;
+  }
+
+  .note-field {
+    margin: 0.7rem 0 0;
+  }
+
+  .note-field textarea {
+    width: 100%;
+    resize: vertical;
+  }
+
+  .note-hint {
+    margin: 0.4rem 0 0;
+    color: var(--ink-muted);
+    font-size: 0.95rem;
   }
 
   .dry-run {
