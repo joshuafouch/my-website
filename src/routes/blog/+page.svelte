@@ -64,14 +64,19 @@
   {:else}
     <ul class="posts">
       {#each visible as post, index (post.slug)}
-        <li class="rise" style:--i={index + 2}>
+        <!-- The newest post (of those shown) leads, wider and larger, like the newest project. -->
+        <li class="rise" class:feature={index === 0} style:--i={index + 2}>
           <a class="card" href={resolve('/[slug]', { slug: post.slug })}>
             <span class="mat">
               <span class="frame">
                 <img
                   src={post.image || FALLBACK_COVER}
                   srcset={post.image ? undefined : FALLBACK_COVER_SRCSET}
-                  sizes={post.image ? undefined : '(min-width: 700px) 28rem, 100vw'}
+                  sizes={post.image
+                    ? undefined
+                    : index === 0
+                      ? '(min-width: 700px) 60rem, 100vw'
+                      : '(min-width: 700px) 28rem, 100vw'}
                   alt=""
                   loading={index > 1 ? 'lazy' : undefined}
                   decoding="async"
@@ -79,12 +84,18 @@
               </span>
             </span>
             <span class="copy">
-              <span class="title">{post.title}</span>
-              <span class="date font-mono">{formatDate(post.date).toLowerCase()}</span>
-              {#if post.description}
-                <span class="desc">{post.description}</span>
-              {/if}
-              <span class="tags">{post.categories.join(' · ')}</span>
+              <!-- Two columns on the leading card (title and date | description and tags); one
+                   column, as if these spans weren't there, on the others. -->
+              <span class="head">
+                <span class="title">{post.title}</span>
+                <span class="date font-mono">{formatDate(post.date).toLowerCase()}</span>
+              </span>
+              <span class="body">
+                {#if post.description}
+                  <span class="desc">{post.description}</span>
+                {/if}
+                <span class="tags">{post.categories.join(' · ')}</span>
+              </span>
             </span>
           </a>
         </li>
@@ -210,6 +221,55 @@
     letter-spacing: 0.12em;
   }
 
+  .head,
+  .body {
+    display: contents;
+  }
+
+  /* The leading post: the cover across the page, the copy in two columns under it. */
+  .feature .card {
+    display: block;
+  }
+
+  .feature .frame {
+    aspect-ratio: 21 / 9;
+  }
+
+  .feature .copy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 2.5rem;
+    align-items: start;
+    margin-top: 1.4rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .feature .head,
+  .feature .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .feature .title {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+
+  .feature .date {
+    margin-top: 0.55rem;
+  }
+
+  .feature .desc {
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+
+  .feature .tags {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
   .card:hover,
   .card:focus-visible {
     transform: translateY(-2px);
@@ -252,6 +312,14 @@
 
     .title {
       font-size: 1.6rem;
+    }
+
+    .feature .copy {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .feature .title {
+      font-size: 2rem;
     }
   }
 
