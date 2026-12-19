@@ -72,25 +72,30 @@
 >
   {#if current}
     <p class="count font-mono">fig. {index + 1} of {pictures.length}</p>
-    <button type="button" class="round close" onclick={shut} aria-label="Close picture">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M6 6l12 12M18 6 6 18" />
+    <button type="button" class="icon ticked close" onclick={shut} aria-label="Close picture">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 7l10 10M17 7 7 17" />
       </svg>
     </button>
     {#if many}
       <button
         type="button"
-        class="round prev"
+        class="icon ticked prev"
         onclick={() => step(-1)}
         aria-label="Previous picture"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14.5 6 8.5 12l6 6" />
         </svg>
       </button>
-      <button type="button" class="round next" onclick={() => step(1)} aria-label="Next picture">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 5l7 7-7 7" />
+      <button
+        type="button"
+        class="icon ticked next"
+        onclick={() => step(1)}
+        aria-label="Next picture"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.5 6l6 6-6 6" />
         </svg>
       </button>
     {/if}
@@ -182,32 +187,37 @@
     text-align: center;
   }
 
-  .round {
+  /* The site's icon buttons (.ticked, app.css; like back to top): no box, two corner ticks that
+     reach out and take the accent on hover. The lightbox is always dark, so the ticks and accent
+     are the dark theme's whatever the theme. */
+  .icon {
+    --tick: 0.5rem;
+    --border-strong: color-mix(in oklab, var(--nord4) 40%, transparent);
+    --ink-accent: var(--nord14);
     display: grid;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
-    border: 1px solid rgb(216 222 233 / 0.3);
-    border-radius: 999px;
-    background: rgb(19 22 28 / 0.6);
-    color: #eceff4;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(216 222 233 / 0.75);
     cursor: pointer;
-    transition: background-color 200ms ease;
+    transition: color 200ms ease;
   }
 
-  .round:hover {
-    background: rgb(236 239 244 / 0.14);
+  .icon:hover,
+  .icon:focus-visible {
+    color: #eceff4;
+    outline: none;
   }
 
-  .round:focus-visible {
-    outline: 2px solid var(--nord8);
-    outline-offset: 2px;
-  }
-
-  .round svg {
+  .icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.8;
+    stroke-width: 1.5;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -238,7 +248,7 @@
       animation: none;
     }
 
-    .round {
+    .icon {
       transition: none;
     }
   }
