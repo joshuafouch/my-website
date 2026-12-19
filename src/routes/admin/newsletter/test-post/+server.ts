@@ -21,7 +21,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     title: text(body.title, 300).trim(),
     description: text(body.description, 1000),
     image: text(body.image, 2000) || null,
-    slug: text(body.slug, 200)
+    slug: text(body.slug, 200),
+    note: text(body.note, 2000)
   };
   if (!post.title || !post.slug) {
     return json({ error: 'Give the post a title first.' }, { status: 400 });

@@ -165,14 +165,30 @@ function textFooter(unsubscribeUrl: string | null) {
 
 type Common = { unsubscribeUrl: string | null; assetOrigin?: string; webFonts?: boolean };
 
-/** "Joshua has a new blog post": the post's title and short description, nothing of the body. */
+/**
+ * "Joshua has a new blog post": the post's title and short description, nothing of the body.
+ * `note`, when it has text, is a personal note written for this email: it
+ * takes the place of the post's description under the title and in the inbox preview. Blank lines
+ * split it into paragraphs.
+ */
 export function postEmail(
-  post: { title: string; description: string; image?: string | null; slug: string },
+  post: {
+    title: string;
+    description: string;
+    image?: string | null;
+    slug: string;
+    note?: string | null;
+  },
   common: Common
 ): Email {
   const link = `${siteUrl}/${encodeURIComponent(post.slug)}`;
   const subject = post.title.trim() || 'A new post';
-  const preheader = post.description.trim();
+  const lead = post.note?.trim() || post.description.trim();
+  const paragraphs = lead
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+  const preheader = paragraphs.join(' ').replace(/\s+/g, ' ');
   const cover = post.image?.trim()
     ? ticked(
         `<td class="em-mat" style="background:${C.mat};border:1px solid ${C.pageBorder};padding:8px"><a href="${esc(link)}"><img src="${esc(post.image.trim())}" width="508" alt="" style="display:block;width:100%;max-width:508px;height:auto;border:0"></a></td>`,
@@ -185,9 +201,12 @@ export function postEmail(
   const content =
     kicker('joshua has a new blog post') +
     title(subject) +
-    (preheader
-      ? `<p class="em-muted" style="margin:12px 0 0;font-family:${SERIF_TITLE};font-size:21px;line-height:1.45;color:${C.muted}">${esc(preheader)}</p>`
-      : '') +
+    paragraphs
+      .map(
+        (paragraph) =>
+          `<p class="em-muted" style="margin:12px 0 0;font-family:${SERIF_TITLE};font-size:21px;line-height:1.45;color:${C.muted}">${esc(paragraph).replace(/\n/g, '<br>')}</p>`
+      )
+      .join('') +
     cover +
     button(link, 'read the post');
 
@@ -197,7 +216,7 @@ export function postEmail(
     html: shell({ ...common, subject, preheader, crumb: 'new on the blog', content }),
     text:
       `Joshua has a new blog post\n\n${subject}\n` +
-      (preheader ? `${preheader}\n` : '') +
+      (paragraphs.length ? `${paragraphs.join('\n\n')}\n` : '') +
       `\nRead the post: ${link}` +
       textFooter(common.unsubscribeUrl)
   };
