@@ -160,6 +160,12 @@
     align-items: end;
   }
 
+  /* When a long title makes the copy taller than the picture, the picture stays at the top
+     instead of sinking to the bottom and leaving a gap above it. */
+  .feature .mat {
+    align-self: start;
+  }
+
   .frame {
     display: block;
     overflow: hidden;
