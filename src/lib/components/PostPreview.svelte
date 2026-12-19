@@ -2,6 +2,8 @@
   import type { Snippet } from 'svelte';
   import { formatDate } from '#lib/utils.ts';
   import { withInitial } from '#lib/initial.ts';
+  import Lightbox from '#lib/components/Lightbox.svelte';
+  import { openable, type Picture } from '#lib/zoom.ts';
 
   let {
     title,
@@ -27,6 +29,27 @@
   const when = $derived(/^\d{4}-\d{2}-\d{2}/.test(date) ? formatDate(date.slice(0, 10)) : date);
   const tags = $derived(categories.map((category) => category.trim()).filter(Boolean));
   const body = $derived(withInitial(html));
+
+  // Clicking the cover or a picture in the body opens it in the lightbox. Not in the admin
+  // editor's preview (compact). The cover, when there is one, is fig. 1, as in the captions.
+  let bodyEl = $state<HTMLElement | null>(null);
+  let inline = $state<Picture[]>([]);
+  let shown = $state(-1);
+  const zoomable = $derived(!compact);
+  const pictures = $derived([...(image ? [{ src: image, alt: '' }] : []), ...inline]);
+
+  $effect(() => {
+    void body;
+    const el = bodyEl;
+    if (!el || !zoomable) {
+      inline = [];
+      return;
+    }
+    const first = image ? 1 : 0;
+    const zoom = openable(el, (index) => (shown = first + index));
+    inline = zoom.pictures;
+    return zoom.destroy;
+  });
 </script>
 
 <article class="post figures font-serif" class:compact>
@@ -61,17 +84,36 @@
   {#if image}
     <figure class="fig rise" style:--i={1}>
       <!-- The largest thing on a post page: fetch it ahead of scripts and other images. -->
-      <span class="mat"><img src={image} alt="" fetchpriority="high" /></span>
+      {#if zoomable}
+        <button
+          type="button"
+          class="mat zoom"
+          onclick={() => (shown = 0)}
+          aria-label="Enlarge the cover picture"
+        >
+          <img src={image} alt="" fetchpriority="high" />
+        </button>
+      {:else}
+        <span class="mat"><img src={image} alt="" fetchpriority="high" /></span>
+      {/if}
       <figcaption class="font-mono"></figcaption>
     </figure>
   {/if}
   {#if body}
-    <div class="body prose prose-invert font-reading rise max-w-none" style:--i={2}>
+    <div
+      bind:this={bodyEl}
+      class="body prose prose-invert font-reading rise max-w-none"
+      style:--i={2}
+    >
       <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized by renderMarkdown -->
       {@html body}
     </div>
   {/if}
 </article>
+
+{#if zoomable && pictures.length > 0}
+  <Lightbox {pictures} bind:index={shown} />
+{/if}
 
 <style>
   .post {
@@ -150,6 +192,24 @@
     object-fit: cover;
   }
 
+  button.mat {
+    width: 100%;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  .zoom,
+  .body :global(img[data-zoom]) {
+    cursor: zoom-in;
+  }
+
+  .zoom:focus-visible,
+  .body :global(img[data-zoom]:focus-visible) {
+    outline: 2px solid var(--ink-accent);
+    outline-offset: 3px;
+  }
+
   figcaption {
     margin-top: 0.6rem;
     color: var(--ink-faint);
@@ -191,6 +251,25 @@
     padding: 0.5rem;
     border: 1px solid var(--card-border);
     background: var(--mat);
+  }
+
+  /* A tall picture (a phone photo) would run past the screen at full column width, so a figure's
+     picture is capped in height and keeps its shape; a wide one stays full width, as it rarely
+     reaches the cap. The figure shrinks to the picture and centres in the column. Its alt-text
+     caption (::before, app.css) wraps to that width instead of widening the figure. */
+  .body :global(p:has(> img)) {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  .body :global(p:has(> img) > img) {
+    width: auto;
+    max-height: min(65svh, 32rem);
+  }
+
+  .body :global(p[data-alt]:has(> img)::before) {
+    contain: inline-size;
   }
 
   /* Tailwind Typography's top margin would push the initial's paragraph down. */

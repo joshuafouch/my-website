@@ -2,6 +2,8 @@
   import { resolve } from '$app/paths';
   import { safeHref } from '#lib/links.ts';
   import { withInitial } from '#lib/initial.ts';
+  import Lightbox from '#lib/components/Lightbox.svelte';
+  import { openable, type Picture } from '#lib/zoom.ts';
 
   // Takes finished, sanitized HTML: the project page renders it on the server
   // (projects/[slug]/+page.server.ts), the admin editor in the browser (#lib/markdown.ts).
@@ -42,6 +44,29 @@
   const year = $derived(/^\d{4}/.test(date) ? date.slice(0, 4) : '');
   const html = $derived(withInitial(detailsHtml));
   const typeHref = (type: string) => `${resolve('/projects')}?type=${encodeURIComponent(type)}`;
+
+  // Clicking the hero, a picture in the write-up or one in the gallery opens it in the lightbox,
+  // in page order (the order of the fig. N captions). Not in the admin editor's preview (compact).
+  let detailsEl = $state<HTMLElement | null>(null);
+  let inline = $state<Picture[]>([]);
+  let shown = $state(-1);
+  const zoomable = $derived(!compact);
+  const hero = $derived(pictures.slice(0, 1).map((src) => ({ src, alt: '' })));
+  const gallery = $derived(pictures.slice(1).map((src) => ({ src, alt: '' })));
+  const all = $derived([...hero, ...inline, ...gallery]);
+
+  $effect(() => {
+    void html;
+    const el = detailsEl;
+    if (!el || !zoomable) {
+      inline = [];
+      return;
+    }
+    const first = hero.length;
+    const zoom = openable(el, (index) => (shown = first + index));
+    inline = zoom.pictures;
+    return zoom.destroy;
+  });
 </script>
 
 <article class="project figures font-serif" class:compact>
@@ -98,27 +123,53 @@
 
   {#if pictures[0]}
     <figure class="fig hero rise" style:--i={1}>
-      <span class="mat"><img src={pictures[0]} alt="" fetchpriority="high" /></span>
+      {#if zoomable}
+        <button
+          type="button"
+          class="mat zoom"
+          onclick={() => (shown = 0)}
+          aria-label="Enlarge the main picture"
+        >
+          <img src={pictures[0]} alt="" fetchpriority="high" />
+        </button>
+      {:else}
+        <span class="mat"><img src={pictures[0]} alt="" fetchpriority="high" /></span>
+      {/if}
       <figcaption class="font-mono"></figcaption>
     </figure>
   {/if}
 
   {#if html}
     <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized by renderMarkdown -->
-    <div class="details prose rise" style:--i={2}>{@html html}</div>
+    <div bind:this={detailsEl} class="details prose rise" style:--i={2}>{@html html}</div>
   {/if}
 
   {#if pictures.length > 1}
     <div class="gallery">
-      {#each pictures.slice(1) as src (src)}
+      {#each gallery as picture, index (picture.src)}
         <figure class="fig">
-          <span class="mat"><img {src} alt="" loading="lazy" /></span>
+          {#if zoomable}
+            <button
+              type="button"
+              class="mat zoom"
+              onclick={() => (shown = hero.length + inline.length + index)}
+              aria-label="Enlarge picture"
+            >
+              <img src={picture.src} alt="" loading="lazy" />
+            </button>
+          {:else}
+            <span class="mat"><img src={picture.src} alt="" loading="lazy" /></span>
+          {/if}
           <figcaption class="font-mono"></figcaption>
         </figure>
       {/each}
     </div>
   {/if}
 </article>
+
+{#if zoomable && all.length > 0}
+  <Lightbox pictures={all} bind:index={shown} />
+{/if}
 
 <style>
   .project {
@@ -202,6 +253,24 @@
     height: auto;
   }
 
+  button.mat {
+    width: 100%;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  .zoom,
+  .details :global(img[data-zoom]) {
+    cursor: zoom-in;
+  }
+
+  .zoom:focus-visible,
+  .details :global(img[data-zoom]:focus-visible) {
+    outline: 2px solid var(--ink-accent);
+    outline-offset: 3px;
+  }
+
   .hero img {
     aspect-ratio: 2 / 1;
     object-fit: cover;
@@ -251,6 +320,36 @@
     padding: 0.5rem;
     border: 1px solid var(--card-border);
     background: var(--mat);
+  }
+
+  /* As on posts (PostPreview.svelte): a tall picture is capped in height and keeps its shape, and
+     its figure shrinks to it and centres, so phone photos fit on one screen. Wide ones stay full
+     width. The gallery is wider than the write-up, so its cap is higher. */
+  .details :global(p:has(> img)) {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  .details :global(p:has(> img) > img) {
+    width: auto;
+    max-height: min(65svh, 32rem);
+  }
+
+  .details :global(p[data-alt]:has(> img)::before) {
+    contain: inline-size;
+  }
+
+  .gallery .fig {
+    justify-self: center;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .gallery .fig img {
+    width: auto;
+    max-width: 100%;
+    max-height: min(75svh, 40rem);
   }
 
   .details :global(code) {
