@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { formatDate } from '#lib/utils.ts';
   import { withInitial } from '#lib/initial.ts';
 
@@ -9,7 +10,8 @@
     categories = [],
     image = '',
     html = '',
-    compact = false
+    compact = false,
+    factsEnd
   }: {
     title: string;
     description?: string;
@@ -18,6 +20,8 @@
     image?: string;
     html?: string;
     compact?: boolean;
+    /** Ends the posted/tags strip (the post page puts its heart there). */
+    factsEnd?: Snippet;
   } = $props();
 
   const when = $derived(/^\d{4}-\d{2}-\d{2}/.test(date) ? formatDate(date.slice(0, 10)) : date);
@@ -31,7 +35,7 @@
     {#if description.trim()}
       <p class="lede">{description}</p>
     {/if}
-    {#if when || tags.length > 0}
+    {#if when || tags.length > 0 || factsEnd}
       <dl class="facts">
         {#if when}
           <div>
@@ -43,6 +47,12 @@
           <div>
             <dt class="font-mono">tags</dt>
             <dd class="tags">{tags.join(' · ')}</dd>
+          </div>
+        {/if}
+        {#if factsEnd}
+          <div class="end">
+            <dt class="sr-only">hearts</dt>
+            <dd>{@render factsEnd()}</dd>
           </div>
         {/if}
       </dl>
@@ -104,6 +114,11 @@
     display: flex;
     align-items: baseline;
     gap: 0.6rem;
+  }
+
+  .facts .end {
+    align-items: center;
+    margin-left: auto;
   }
 
   dt {
