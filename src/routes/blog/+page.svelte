@@ -47,7 +47,7 @@
       <p>Ideas, rants, and other things worth writing down.</p>
     </div>
     <div class="top-signup">
-      <NewsletterSignup variant="compact" source="blog" />
+      <NewsletterSignup variant="mini" source="blog" />
     </div>
   </header>
 
@@ -138,8 +138,8 @@
   }
 
   .top-signup {
-    flex: 1 1 16rem;
-    max-width: 19rem;
+    flex: 1 1 15rem;
+    max-width: 17rem;
   }
 
   @media (max-width: 40rem) {
@@ -314,8 +314,21 @@
       font-size: 1.6rem;
     }
 
+    /* On a phone every card is one column, so the leading one keeps the others' shape and
+       stands out by its larger title. A 21:9 cover at this width is only a thin strip. */
+    .feature .frame {
+      aspect-ratio: 16 / 10;
+    }
+
     .feature .copy {
       grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-top: 1rem;
+    }
+
+    .feature .desc {
+      margin-top: 0.6rem;
+      font-size: 1.15rem;
     }
 
     .feature .title {
