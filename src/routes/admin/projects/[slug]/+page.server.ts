@@ -1,5 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { getAdminProjectBySlug, saveProjectFromForm } from '#lib/server/admin-projects.ts';
+import {
+  getAdminProjectBySlug,
+  getProjectTagSuggestions,
+  saveProjectFromForm
+} from '#lib/server/admin-projects.ts';
 import { listBlogImages, requireAdmin, uploadBlogImageFromForm } from '#lib/server/admin-posts.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -7,8 +11,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   await requireAdmin(locals.supabase);
   const project = await getAdminProjectBySlug(locals.supabase, params.slug);
   if (!project) error(404, `Could not find ${params.slug}`);
-  const images = await listBlogImages(locals.supabase);
-  return { project, saved: url.searchParams.has('saved'), ...images };
+  const [images, suggestions] = await Promise.all([
+    listBlogImages(locals.supabase),
+    getProjectTagSuggestions(locals.supabase)
+  ]);
+  return { project, saved: url.searchParams.has('saved'), ...images, ...suggestions };
 };
 
 export const actions: Actions = {
