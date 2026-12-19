@@ -9,7 +9,8 @@
     <br />
     <em>Omnia ad Jesum per Mariam!</em>
   </p>
-  {#if page.url.pathname !== '/newsletter'}
+  <!-- /newsletter is the signup itself, and /blog has one at the top and one at the end. -->
+  {#if page.url.pathname !== '/newsletter' && page.url.pathname !== '/blog'}
     <div class="subscribe">
       <NewsletterSignup variant="compact" source="footer" />
     </div>

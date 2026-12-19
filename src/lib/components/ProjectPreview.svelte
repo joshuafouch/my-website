@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { safeHref } from '#lib/links.ts';
   import { withInitial } from '#lib/initial.ts';
 
@@ -12,6 +13,7 @@
     image = '',
     images = [],
     tags = [],
+    types = [],
     sourceUrl = '',
     date = '',
     compact = false
@@ -22,6 +24,8 @@
     image?: string;
     images?: string[];
     tags?: string[];
+    /** What kind of project it is: each links to /projects filtered by it. */
+    types?: string[];
     sourceUrl?: string;
     date?: string;
     /** In the admin editor: a smaller heading and no page padding. */
@@ -37,6 +41,7 @@
   );
   const year = $derived(/^\d{4}/.test(date) ? date.slice(0, 4) : '');
   const html = $derived(withInitial(detailsHtml));
+  const typeHref = (type: string) => `${resolve('/projects')}?type=${encodeURIComponent(type)}`;
 </script>
 
 <article class="project figures font-serif" class:compact>
@@ -46,12 +51,28 @@
     {#if description.trim()}
       <p class="lede">{description}</p>
     {/if}
-    {#if year || tags.length > 0 || code}
+    {#if year || types.length > 0 || tags.length > 0 || code}
       <dl class="facts">
         {#if year}
           <div>
             <dt class="font-mono">year</dt>
             <dd>{year}</dd>
+          </div>
+        {/if}
+        {#if types.length > 0}
+          <div>
+            <dt class="font-mono">type</dt>
+            <dd class="types">
+              {#each types as type, index (type)}
+                {#if index > 0}<span class="sep" aria-hidden="true">·</span>{/if}
+                {#if compact}
+                  <span>{type}</span>
+                {:else}
+                  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in typeHref -->
+                  <a class="quiet-link" href={typeHref(type)}>{type}</a>
+                {/if}
+              {/each}
+            </dd>
           </div>
         {/if}
         {#if tags.length > 0}
@@ -158,6 +179,17 @@
 
   .facts a {
     color: var(--ink-accent);
+  }
+
+  .types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    color: var(--ink-accent);
+  }
+
+  .sep {
+    color: var(--ink-faint);
   }
 
   .fig {

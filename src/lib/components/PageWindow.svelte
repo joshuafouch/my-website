@@ -29,11 +29,18 @@
       });
     }
 
-    // A blog tag filter is a step deeper: ~ / blog / theology.
-    const tag = page.url.pathname === '/blog' ? page.url.searchParams.get('tag') : null;
-    if (tag) {
-      trail[trail.length - 1].href = '/blog';
-      trail.push({ text: tag });
+    // A filter is a step deeper: ~ / blog / theology, ~ / projects / research / python.
+    const path = page.url.pathname;
+    const filters =
+      path === '/blog'
+        ? [page.url.searchParams.get('tag')]
+        : path === '/projects'
+          ? [page.url.searchParams.get('type'), page.url.searchParams.get('tag')]
+          : [];
+    const steps = filters.filter((value): value is string => Boolean(value));
+    if (steps.length > 0) {
+      trail[trail.length - 1].href = path;
+      for (const text of steps) trail.push({ text });
     }
     return trail;
   });

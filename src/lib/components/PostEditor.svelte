@@ -6,6 +6,7 @@
   import { postEmail } from '#lib/newsletter/email.ts';
   import ImagePicker from '#lib/components/ImagePicker.svelte';
   import PostPreview from '#lib/components/PostPreview.svelte';
+  import TagInput from '#lib/components/TagInput.svelte';
   import MarkdownField from '#lib/components/MarkdownField.svelte';
   import { insertImageMarkdown } from '#lib/insert-image.ts';
   import { openLinks } from '#lib/links.ts';
@@ -13,7 +14,7 @@
   import { slugify } from '#lib/slug.ts';
   import { resolve } from '$app/paths';
   import { placeCaret } from '#lib/textarea-caret.ts';
-  import type { BlogImage } from '#lib/types.ts';
+  import type { BlogImage, TagSuggestion } from '#lib/types.ts';
 
   type Fields = {
     title?: string;
@@ -50,7 +51,8 @@
     form = null,
     images = [],
     imageError = null,
-    newsletter = null
+    newsletter = null,
+    tagSuggestions = []
   }: {
     post?: PostFields | null;
     form?: Fields | null;
@@ -58,6 +60,7 @@
     imageError?: string | null;
     /** Null hides the "email subscribers" button. */
     newsletter?: Newsletter | null;
+    tagSuggestions?: TagSuggestion[];
   } = $props();
 
   const today = new Date().toISOString().slice(0, 10);
@@ -66,7 +69,16 @@
   let slugTouched = $state(untrack(() => Boolean(post?.slug || form?.slug)));
   let description = $state(untrack(() => form?.description ?? post?.description ?? ''));
   let date = $state(untrack(() => (form?.date ?? post?.date ?? today).slice(0, 10)));
-  let categories = $state(untrack(() => form?.categories ?? post?.categories?.join(', ') ?? ''));
+  let categories = $state<string[]>(
+    untrack(() =>
+      form?.categories != null
+        ? form.categories
+            .split(',')
+            .map((category) => category.trim())
+            .filter(Boolean)
+        : [...(post?.categories ?? [])]
+    )
+  );
   let image = $state(untrack(() => form?.image ?? post?.image ?? ''));
   let body = $state(untrack(() => form?.body ?? post?.body ?? ''));
   let published = $state(untrack(() => form?.published ?? post?.published ?? false));
@@ -144,7 +156,7 @@
     slug,
     description,
     date,
-    categories,
+    categories: categories.join(', '),
     image,
     body,
     published
@@ -155,17 +167,10 @@
       slug !== initial.slug ||
       description !== initial.description ||
       date !== initial.date ||
-      categories !== initial.categories ||
+      categories.join(', ') !== initial.categories ||
       image !== initial.image ||
       body !== initial.body ||
       published !== initial.published
-  );
-
-  const previewTags = $derived(
-    categories
-      .split(',')
-      .map((category) => category.trim())
-      .filter(Boolean)
   );
 
   $effect(() => {
@@ -342,10 +347,14 @@
             <input type="date" name="date" required bind:value={date} />
           </label>
 
-          <label class="field">
-            <span>Categories</span>
-            <input name="categories" placeholder="theology, philosophy" bind:value={categories} />
-          </label>
+          <TagInput
+            id="post-categories"
+            name="categories"
+            label="Categories"
+            placeholder="theology, philosophy"
+            suggestions={tagSuggestions}
+            bind:values={categories}
+          />
         </div>
 
         <div class="cover-card">
@@ -421,15 +430,7 @@
     </div>
 
     <aside class="split-preview" aria-label="Live preview">
-      <PostPreview
-        compact
-        {title}
-        {description}
-        {date}
-        categories={previewTags}
-        {image}
-        html={previewHtml}
-      />
+      <PostPreview compact {title} {description} {date} {categories} {image} html={previewHtml} />
     </aside>
   </div>
 

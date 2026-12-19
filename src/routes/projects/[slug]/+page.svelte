@@ -28,6 +28,7 @@
     image={project.image}
     images={project.images ?? []}
     tags={project.tags ?? []}
+    types={project.types ?? []}
     sourceUrl={project.sourceUrl ?? ''}
     date={project.date}
   />

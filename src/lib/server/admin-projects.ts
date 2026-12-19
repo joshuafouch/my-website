@@ -2,11 +2,13 @@ import { error } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '#lib/database.types.ts';
 import { slugify } from '#lib/slug.ts';
+import { countTags } from '#lib/server/tag-suggestions.ts';
+import type { TagSuggestion } from '#lib/types.ts';
 
 type Client = SupabaseClient<Database>;
 
 const listColumns =
-  'id, title, slug, description, details, date, image, source_url, tags, images, published' as const;
+  'id, title, slug, description, details, date, image, source_url, tags, types, images, published' as const;
 
 export type AdminProject = {
   id: string;
@@ -18,6 +20,7 @@ export type AdminProject = {
   image: string;
   source_url: string | null;
   tags: string[];
+  types: string[];
   images: string[];
   published: boolean;
 };
@@ -51,6 +54,24 @@ export async function getAdminProjectBySlug(supabase: Client, slug: string) {
   return data;
 }
 
+/** Every tag and type used on any project, drafts too, for the editor to suggest. */
+export async function getProjectTagSuggestions(
+  supabase: Client
+): Promise<{ tagSuggestions: TagSuggestion[]; typeSuggestions: TagSuggestion[] }> {
+  const { data, error: dbError } = await supabase.from('projects').select('tags, types');
+
+  if (dbError) {
+    // Suggestions are a convenience: the editor still works without them.
+    console.error('Failed to load project tag suggestions', dbError);
+    return { tagSuggestions: [], typeSuggestions: [] };
+  }
+
+  return {
+    tagSuggestions: countTags((data ?? []).map((row) => row.tags)),
+    typeSuggestions: countTags((data ?? []).map((row) => row.types))
+  };
+}
+
 export type ProjectFormValues = {
   id: string;
   title: string;
@@ -61,6 +82,7 @@ export type ProjectFormValues = {
   image: string;
   images: string;
   tags: string;
+  types: string;
   sourceUrl: string;
   published: boolean;
 };
@@ -76,6 +98,7 @@ function readProjectForm(form: FormData): ProjectFormValues {
     image: String(form.get('image') ?? ''),
     images: String(form.get('images') ?? ''),
     tags: String(form.get('tags') ?? ''),
+    types: String(form.get('types') ?? ''),
     sourceUrl: String(form.get('sourceUrl') ?? ''),
     published: form.get('published') === 'on'
   };
@@ -92,6 +115,17 @@ function splitList(value: string): string[] {
   ];
 }
 
+/** Like splitList, but "React" and "react" count as one: the first spelling stays. */
+function splitTags(value: string): string[] {
+  const seen = new Set<string>();
+  return splitList(value).filter((item) => {
+    const key = item.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export async function saveProjectFromForm(
   supabase: Client,
   form: FormData
@@ -104,7 +138,8 @@ export async function saveProjectFromForm(
   const date = values.date.trim();
   const image = values.image.trim();
   const sourceUrl = values.sourceUrl.trim();
-  const tags = splitList(values.tags);
+  const tags = splitTags(values.tags);
+  const types = splitTags(values.types);
   const images = splitList(values.images);
   const id = values.id.trim();
   const returned = { ...values, title, slug, description, details, date, image, sourceUrl };
@@ -136,6 +171,7 @@ export async function saveProjectFromForm(
     image,
     source_url: sourceUrl || null,
     tags,
+    types,
     images,
     published: values.published,
     updated_at: new Date().toISOString()

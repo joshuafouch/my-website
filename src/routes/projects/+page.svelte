@@ -1,11 +1,37 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { resolve } from '$app/paths';
+  import FilterBar from '#lib/components/FilterBar.svelte';
   import Metadata from '#lib/components/Metadata.svelte';
   import { FALLBACK_COVER, FALLBACK_COVER_SRCSET } from '#lib/fallback-cover.ts';
 
   let { data } = $props();
 
+  let query = $state('');
+
   const year = (date: string) => (/^\d{4}/.test(date) ? date.slice(0, 4) : '');
+
+  const sorted = (values: string[]) =>
+    [...new Set(values)].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+  const types = $derived(sorted(data.projects.flatMap((project) => project.types)));
+  const tags = $derived(sorted(data.projects.flatMap((project) => project.tags)));
+
+  // Both filters live in the URL (/projects?type=research&tag=python), as on the blog.
+  const type = $derived(page.url.searchParams.get('type') ?? 'all');
+  const tag = $derived(page.url.searchParams.get('tag') ?? 'all');
+
+  const visible = $derived(
+    data.projects.filter((project) => {
+      const needle = query.trim().toLowerCase();
+      const matchesQuery =
+        needle.length === 0 ||
+        project.title.toLowerCase().includes(needle) ||
+        project.description.toLowerCase().includes(needle);
+      const matchesType = type === 'all' || project.types.includes(type);
+      const matchesTag = tag === 'all' || project.tags.includes(tag);
+      return matchesQuery && matchesType && matchesTag;
+    })
+  );
 </script>
 
 <Metadata
@@ -22,12 +48,27 @@
     <p>Personal, research, and collaborative projects.</p>
   </header>
 
+  {#if data.projects.length > 0}
+    <FilterBar
+      bind:query
+      placeholder="search projects"
+      searchLabel="Search projects"
+      menus={[
+        { label: 'type', param: 'type', options: types },
+        { label: 'tags', param: 'tag', options: tags }
+      ]}
+      rise={1}
+    />
+  {/if}
+
   {#if data.projects.length === 0}
     <p class="empty">Nothing here yet.</p>
+  {:else if visible.length === 0}
+    <p class="empty">Nothing matched.</p>
   {:else}
     <ul>
-      {#each data.projects as project, index (project.slug)}
-        <li class="rise" class:feature={index === 0} style:--i={index + 1}>
+      {#each visible as project, index (project.slug)}
+        <li class="rise" class:feature={index === 0} style:--i={index + 2}>
           <a class="card" href={resolve('/projects/[slug]', { slug: project.slug })}>
             <span class="mat">
               <span class="frame">
@@ -43,8 +84,16 @@
             </span>
             <span class="copy">
               <span class="title">{project.title}</span>
-              {#if year(project.date)}
-                <span class="year font-mono">{year(project.date)}</span>
+              {#if year(project.date) || project.types.length > 0}
+                <span class="year font-mono">
+                  {#if year(project.date)}<span>{year(project.date)}</span>{/if}
+                  {#each project.types as projectType, typeIndex (projectType)}
+                    {#if typeIndex > 0 || year(project.date)}
+                      <span class="sep" aria-hidden="true">·</span>
+                    {/if}
+                    <span class="type">{projectType}</span>
+                  {/each}
+                </span>
               {/if}
               {#if project.description}
                 <span class="desc">{project.description}</span>
@@ -64,11 +113,6 @@
     margin-inline: auto;
     padding: 2.25rem 1.5rem 2.5rem;
     color: var(--ink);
-  }
-
-  header {
-    padding-bottom: 1.4rem;
-    border-bottom: 1px solid var(--border-strong);
   }
 
   h1 {
@@ -156,10 +200,17 @@
   }
 
   .year {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.55rem;
     margin-top: 0.35rem;
     color: var(--ink-faint);
     font-size: 0.78rem;
     letter-spacing: 0.04em;
+  }
+
+  .type {
+    color: var(--ink-accent);
   }
 
   .desc {

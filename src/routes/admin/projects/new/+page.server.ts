@@ -1,11 +1,15 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { saveProjectFromForm } from '#lib/server/admin-projects.ts';
+import { getProjectTagSuggestions, saveProjectFromForm } from '#lib/server/admin-projects.ts';
 import { listBlogImages, requireAdmin, uploadBlogImageFromForm } from '#lib/server/admin-posts.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
   await requireAdmin(locals.supabase);
-  return listBlogImages(locals.supabase);
+  const [images, suggestions] = await Promise.all([
+    listBlogImages(locals.supabase),
+    getProjectTagSuggestions(locals.supabase)
+  ]);
+  return { ...images, ...suggestions };
 };
 
 export const actions: Actions = {

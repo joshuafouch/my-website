@@ -56,6 +56,7 @@ export type Database = {
           image: string;
           source_url: string | null;
           tags: string[];
+          types: string[];
           images: string[];
           published: boolean;
           created_at: string;
@@ -71,6 +72,7 @@ export type Database = {
           image?: string;
           source_url?: string | null;
           tags?: string[];
+          types?: string[];
           images?: string[];
           published?: boolean;
           created_at?: string;
@@ -86,6 +88,7 @@ export type Database = {
           image?: string;
           source_url?: string | null;
           tags?: string[];
+          types?: string[];
           images?: string[];
           published?: boolean;
           created_at?: string;

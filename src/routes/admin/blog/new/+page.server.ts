@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import {
+  getPostTagSuggestions,
   listBlogImages,
   requireAdmin,
   savePostFromForm,
@@ -11,11 +12,12 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
   await requireAdmin(locals.supabase);
-  const [images, newsletter] = await Promise.all([
+  const [images, newsletter, tagSuggestions] = await Promise.all([
     listBlogImages(locals.supabase),
-    postNewsletterState(locals.supabase, null)
+    postNewsletterState(locals.supabase, null),
+    getPostTagSuggestions(locals.supabase)
   ]);
-  return { ...images, newsletter };
+  return { ...images, newsletter, tagSuggestions };
 };
 
 export const actions: Actions = {

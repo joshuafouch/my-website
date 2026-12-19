@@ -46,4 +46,5 @@
   images={data.images}
   imageError={data.imageError}
   newsletter={data.newsletter}
+  tagSuggestions={data.tagSuggestions}
 />
