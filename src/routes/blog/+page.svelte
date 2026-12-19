@@ -46,9 +46,9 @@
       <h1>The Blog</h1>
       <p>Ideas, rants, and other things worth writing down.</p>
     </div>
-    <div class="top-signup">
-      <NewsletterSignup variant="mini" source="blog" />
-    </div>
+    <a class="newsletter-link quiet-link font-mono" href={resolve('/newsletter')}
+      >sub to my newsletter →</a
+    >
   </header>
 
   <FilterBar
@@ -137,15 +137,9 @@
     font-size: 1.3rem;
   }
 
-  .top-signup {
-    flex: 1 1 15rem;
-    max-width: 17rem;
-  }
-
-  @media (max-width: 40rem) {
-    .top-signup {
-      max-width: none;
-    }
+  .newsletter-link {
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
   }
 
   .subscribe {

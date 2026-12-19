@@ -10,21 +10,19 @@
     variant = 'card',
     source = 'blog'
   }: {
-    /** mini: one short line and no heading, for the top of /blog. */
-    variant?: 'card' | 'inline' | 'compact' | 'bare' | 'mini';
+    variant?: 'card' | 'inline' | 'compact' | 'bare';
     source?: 'blog' | 'post' | 'footer';
   } = $props();
 
   let phase = $state<'idle' | 'sending' | 'done' | 'error'>('idle');
   let message = $state('');
   const id = $props.id();
-  const headless = $derived(variant === 'bare' || variant === 'mini');
 </script>
 
 <section
   class="signup font-serif {variant}"
-  aria-labelledby={headless ? undefined : `${id}-title`}
-  aria-label={headless ? 'Subscribe to the newsletter' : undefined}
+  aria-labelledby={variant === 'bare' ? undefined : `${id}-title`}
+  aria-label={variant === 'bare' ? 'Subscribe to the newsletter' : undefined}
 >
   {#if variant === 'card'}
     <p class="kicker font-mono">newsletter</p>
@@ -76,7 +74,7 @@
           required
           maxlength="254"
           autocomplete="email"
-          placeholder={variant === 'mini' ? 'email me new posts' : 'your@email.com'}
+          placeholder="your@email.com"
         />
       </label>
       <button class="go ticked font-mono" type="submit" disabled={phase === 'sending'}>
@@ -143,29 +141,8 @@
     margin-top: 0.4rem;
   }
 
-  .bare form,
-  .mini form {
+  .bare form {
     margin-top: 0;
-  }
-
-  .mini input,
-  .mini .go {
-    min-height: 2.3rem;
-    font-size: 0.78rem;
-  }
-
-  .mini .prompt {
-    font-size: 0.8rem;
-  }
-
-  .mini .go {
-    padding: 0 0.8rem;
-  }
-
-  .mini .done {
-    margin-top: 0;
-    padding: 0.5rem 0;
-    font-size: 0.95rem;
   }
 
   form:focus-within {
