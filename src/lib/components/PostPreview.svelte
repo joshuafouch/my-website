@@ -2,7 +2,8 @@
   import type { Snippet } from 'svelte';
   import { formatDate } from '#lib/utils.ts';
   import { withInitial } from '#lib/initial.ts';
-  import Lightbox, { type Picture } from '#lib/components/Lightbox.svelte';
+  import Lightbox from '#lib/components/Lightbox.svelte';
+  import { openable, type Picture } from '#lib/zoom.ts';
 
   let {
     title,
@@ -37,9 +38,6 @@
   const zoomable = $derived(!compact);
   const pictures = $derived([...(image ? [{ src: image, alt: '' }] : []), ...inline]);
 
-  // The body is {@html}, so its pictures are made openable here, after each render: focusable,
-  // announced as buttons, and opened by click, Enter or Space. Only a picture that is a paragraph's
-  // own child (a figure, app.css) counts; one inside a link keeps going to the link.
   $effect(() => {
     void body;
     const el = bodyEl;
@@ -47,40 +45,11 @@
       inline = [];
       return;
     }
-    const images = [...el.querySelectorAll<HTMLImageElement>(':scope > p > img')];
-    inline = images.map((img) => ({ src: img.src, alt: caption(img.alt) }));
-    images.forEach((img, i) => {
-      const alt = caption(img.alt);
-      img.dataset.zoom = String(i);
-      img.tabIndex = 0;
-      img.setAttribute('role', 'button');
-      img.setAttribute('aria-label', alt ? `Enlarge picture: ${alt}` : 'Enlarge picture');
-    });
-
     const first = image ? 1 : 0;
-    const open = (event: Event) => {
-      const img = (event.target as Element).closest<HTMLImageElement>('img[data-zoom]');
-      if (!img) return false;
-      shown = first + Number(img.dataset.zoom);
-      return true;
-    };
-    const click = (event: MouseEvent) => open(event);
-    const keydown = (event: KeyboardEvent) => {
-      if ((event.key === 'Enter' || event.key === ' ') && open(event)) event.preventDefault();
-    };
-    el.addEventListener('click', click);
-    el.addEventListener('keydown', keydown);
-    return () => {
-      el.removeEventListener('click', click);
-      el.removeEventListener('keydown', keydown);
-    };
+    const zoom = openable(el, (index) => (shown = first + index));
+    inline = zoom.pictures;
+    return zoom.destroy;
   });
-
-  /** The editor's placeholder alt ("image") isn't a caption (#lib/figure-alt.ts). */
-  function caption(alt: string): string {
-    const text = alt.trim();
-    return text.toLowerCase() === 'image' ? '' : text;
-  }
 </script>
 
 <article class="post figures font-serif" class:compact>

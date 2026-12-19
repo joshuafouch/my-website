@@ -1,10 +1,8 @@
-<script module lang="ts">
-  export type Picture = { src: string; alt: string };
-</script>
-
 <script lang="ts">
+  import type { Picture } from '#lib/zoom.ts';
+
   /**
-   * A post's pictures shown one at a time, fitted to the screen. `index` is the picture showing;
+   * A post's or project's pictures shown one at a time, fitted to the screen. `index` is the picture showing;
    * -1 keeps it shut. Esc, a click outside the picture or the close button shuts it; the arrow
    * keys, the arrow buttons and a sideways swipe step through, and a swipe down shuts it. A native
    * modal <dialog>, so focus stays inside while it's open and goes back to the picture after.
