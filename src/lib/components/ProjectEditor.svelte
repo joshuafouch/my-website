@@ -5,12 +5,13 @@
   import ImagePicker from '#lib/components/ImagePicker.svelte';
   import MarkdownField from '#lib/components/MarkdownField.svelte';
   import ProjectPreview from '#lib/components/ProjectPreview.svelte';
+  import TagInput from '#lib/components/TagInput.svelte';
   import { insertImageMarkdown } from '#lib/insert-image.ts';
   import { openLinks } from '#lib/links.ts';
   import { renderMarkdown } from '#lib/markdown.ts';
   import { slugify } from '#lib/slug.ts';
   import { placeCaret } from '#lib/textarea-caret.ts';
-  import type { BlogImage } from '#lib/types.ts';
+  import type { BlogImage, TagSuggestion } from '#lib/types.ts';
 
   type Fields = {
     id?: string;
@@ -22,6 +23,7 @@
     image?: string;
     images?: string;
     tags?: string;
+    types?: string;
     sourceUrl?: string;
     published?: boolean;
     error?: string;
@@ -37,6 +39,7 @@
     image: string;
     images: string[];
     tags: string[];
+    types: string[];
     source_url: string | null;
     published: boolean;
   };
@@ -45,13 +48,28 @@
     project = null,
     form = null,
     images: libraryProp = [],
-    imageError = null
+    imageError = null,
+    tagSuggestions = [],
+    typeSuggestions = []
   }: {
     project?: ProjectFields | null;
     form?: Fields | null;
     images?: BlogImage[];
     imageError?: string | null;
+    tagSuggestions?: TagSuggestion[];
+    typeSuggestions?: TagSuggestion[];
   } = $props();
+
+  /** A saved list, or the comma-separated field a failed save sent back. */
+  function listFrom(sent: string | undefined, saved: string[] | undefined): string[] {
+    if (sent != null) {
+      return sent
+        .split(/[\n,]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+    return saved ? [...saved] : [];
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   let title = $state(untrack(() => form?.title ?? project?.title ?? ''));
@@ -72,7 +90,8 @@
       return project?.images ? [...project.images] : [];
     })
   );
-  let tags = $state(untrack(() => form?.tags ?? project?.tags?.join(', ') ?? ''));
+  let tags = $state<string[]>(untrack(() => listFrom(form?.tags, project?.tags)));
+  let types = $state<string[]>(untrack(() => listFrom(form?.types, project?.types)));
   let sourceUrl = $state(untrack(() => form?.sourceUrl ?? project?.source_url ?? ''));
   let published = $state(untrack(() => form?.published ?? project?.published ?? false));
   let library = $state<BlogImage[]>(untrack(() => libraryProp));
@@ -105,7 +124,8 @@
     date,
     image,
     gallery: gallery.join('\n'),
-    tags,
+    tags: tags.join('\n'),
+    types: types.join('\n'),
     sourceUrl,
     published
   }));
@@ -118,16 +138,10 @@
       date !== initial.date ||
       image !== initial.image ||
       gallery.join('\n') !== initial.gallery ||
-      tags !== initial.tags ||
+      tags.join('\n') !== initial.tags ||
+      types.join('\n') !== initial.types ||
       sourceUrl !== initial.sourceUrl ||
       published !== initial.published
-  );
-
-  const previewTags = $derived(
-    tags
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter(Boolean)
   );
 
   $effect(() => {
@@ -322,11 +336,25 @@
             <input type="date" name="date" required bind:value={date} />
           </label>
 
-          <label class="field">
-            <span>Tags</span>
-            <input name="tags" placeholder="sveltekit, tailwindcss" bind:value={tags} />
-          </label>
+          <TagInput
+            id="project-types"
+            name="types"
+            label="Type"
+            placeholder="full-stack, proof of concept"
+            hint="Shown after the year on the card."
+            suggestions={typeSuggestions}
+            bind:values={types}
+          />
         </div>
+
+        <TagInput
+          id="project-tags"
+          name="tags"
+          label="Tags"
+          placeholder="sveltekit, tailwindcss"
+          suggestions={tagSuggestions}
+          bind:values={tags}
+        />
 
         <label class="field">
           <span>Source URL</span>
@@ -422,7 +450,8 @@
         {detailsHtml}
         {image}
         images={gallery}
-        tags={previewTags}
+        {tags}
+        {types}
         {sourceUrl}
         {date}
       />

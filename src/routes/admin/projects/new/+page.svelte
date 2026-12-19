@@ -14,4 +14,10 @@
   <a class="quiet-link" href={resolve('/admin/projects')}>All projects</a>
 </header>
 
-<ProjectEditor {form} images={data.images} imageError={data.imageError} />
+<ProjectEditor
+  {form}
+  images={data.images}
+  imageError={data.imageError}
+  tagSuggestions={data.tagSuggestions}
+  typeSuggestions={data.typeSuggestions}
+/>

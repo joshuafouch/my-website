@@ -9,13 +9,14 @@ type ProjectRow = Database['public']['Tables']['projects']['Row'];
 
 /** One project page: everything, including the long write-up. */
 const pageColumns =
-  'title, slug, description, details, date, image, source_url, tags, images, published' as const;
+  'title, slug, description, details, date, image, source_url, tags, types, images, published' as const;
 
 /** The cards on /projects: no write-up (up to 12 KB a row) and no gallery. */
-const cardColumns = 'title, slug, description, date, image, tags' as const;
+const cardColumns = 'title, slug, description, date, image, tags, types' as const;
 
 export type ProjectCard = Pick<ProjectRow, 'title' | 'slug' | 'description' | 'date' | 'image'> & {
   tags: string[];
+  types: string[];
 };
 
 function mapProject(
@@ -29,6 +30,7 @@ function mapProject(
     | 'image'
     | 'source_url'
     | 'tags'
+    | 'types'
     | 'images'
     | 'published'
   >
@@ -42,6 +44,7 @@ function mapProject(
     image: project.image,
     sourceUrl: project.source_url || undefined,
     tags: project.tags ?? [],
+    types: project.types ?? [],
     images: project.images ?? [],
     published: project.published
   };
@@ -59,7 +62,11 @@ export async function getPublishedProjectCards(supabase: Client): Promise<Projec
     error(500, 'Failed to load projects');
   }
 
-  return (data ?? []).map((project) => ({ ...project, tags: project.tags ?? [] }));
+  return (data ?? []).map((project) => ({
+    ...project,
+    tags: project.tags ?? [],
+    types: project.types ?? []
+  }));
 }
 
 /** Every published project's title and slug, newest first: enough for previous/next links. */

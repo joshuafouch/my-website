@@ -5,7 +5,8 @@ import { getMfaState } from '#lib/server/mfa.ts';
 import { PORTRAITS_BUCKET, type PortraitKind } from '#lib/about.ts';
 import type { Database } from '#lib/database.types.ts';
 import { slugify } from '#lib/slug.ts';
-import type { BlogImage } from '#lib/types.ts';
+import { countTags } from '#lib/server/tag-suggestions.ts';
+import type { BlogImage, TagSuggestion } from '#lib/types.ts';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from '#lib/upload-limits.ts';
 
 type Client = SupabaseClient<Database>;
@@ -249,6 +250,19 @@ export async function uploadBlogImageFromForm(
   }
 
   return uploadBlogImage(supabase, file, folder);
+}
+
+/** Every category used on any post, drafts too, for the editor to suggest. */
+export async function getPostTagSuggestions(supabase: Client): Promise<TagSuggestion[]> {
+  const { data, error: dbError } = await supabase.from('posts').select('categories');
+
+  if (dbError) {
+    // Suggestions are a convenience: the editor still works without them.
+    console.error('Failed to load post tag suggestions', dbError);
+    return [];
+  }
+
+  return countTags((data ?? []).map((row) => row.categories));
 }
 
 export type PostFormValues = {

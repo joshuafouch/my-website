@@ -27,7 +27,7 @@
     <div class="rise" style:--i={1}><NewsletterSignup variant="bare" source="blog" /></div>
   {/if}
 
-  <p class="back"><a href={resolve('/blog')}>← Back to the blog</a></p>
+  <p class="back"><a class="font-mono" href={resolve('/blog')}>← back to the blog</a></p>
 </div>
 
 <style>
@@ -74,6 +74,24 @@
   }
 
   .back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--border-strong);
     color: var(--ink-muted);
+    font-size: 0.88rem;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    transition:
+      color 220ms ease,
+      border-color 220ms ease;
+  }
+
+  .back a:hover,
+  .back a:focus-visible {
+    border-color: var(--ink-accent);
+    color: var(--ink-accent);
+    outline: none;
   }
 </style>

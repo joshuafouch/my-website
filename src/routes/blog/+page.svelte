@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { formatDate } from '#lib/utils.ts';
+  import FilterBar from '#lib/components/FilterBar.svelte';
   import Metadata from '#lib/components/Metadata.svelte';
   import NewsletterSignup from '#lib/components/NewsletterSignup.svelte';
   import { FALLBACK_COVER, FALLBACK_COVER_SRCSET } from '#lib/fallback-cover.ts';
@@ -9,8 +10,6 @@
   let { data } = $props();
 
   let query = $state('');
-  let menuOpen = $state(false);
-  let picker: HTMLDivElement | undefined = $state();
 
   const tags = $derived(
     [...new Set(data.posts.flatMap((post) => post.categories))].sort((a, b) => a.localeCompare(b))
@@ -31,21 +30,7 @@
       return matchesQuery && matchesTag;
     })
   );
-
-  const tagHref = (value: string) =>
-    value === 'all' ? resolve('/blog') : `${resolve('/blog')}?tag=${encodeURIComponent(value)}`;
-
-  function onWindowClick(event: MouseEvent) {
-    if (menuOpen && picker && !picker.contains(event.target as Node)) menuOpen = false;
-  }
 </script>
-
-<svelte:window
-  onclick={onWindowClick}
-  onkeydown={(event) => {
-    if (event.key === 'Escape') menuOpen = false;
-  }}
-/>
 
 <Metadata
   title="Blog - Joshua Fouch"
@@ -61,70 +46,37 @@
       <h1>The Blog</h1>
       <p>Ideas, rants, and other things worth writing down.</p>
     </div>
-    <div class="top-signup">
-      <NewsletterSignup variant="compact" source="blog" />
-    </div>
+    <a class="newsletter-link quiet-link font-mono" href={resolve('/newsletter')}
+      >sub to my newsletter →</a
+    >
   </header>
 
-  <!-- One ruled line: a prompt to search, and the tag menu. -->
-  <div class="bar rise" style:--i={1} role="search">
-    <label class="search">
-      <span class="prompt font-mono" aria-hidden="true">›</span>
-      <span class="sr-only">Search posts</span>
-      <input class="font-mono" type="search" placeholder="search posts" bind:value={query} />
-    </label>
-
-    <div class="picker" class:open={menuOpen} bind:this={picker}>
-      <button
-        type="button"
-        class="toggle font-mono"
-        aria-expanded={menuOpen}
-        aria-controls="tag-menu"
-        onclick={() => (menuOpen = !menuOpen)}
-      >
-        <span class="key">tags</span>
-        <span class="value">{tag}</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.3" />
-        </svg>
-      </button>
-      {#if menuOpen}
-        <ul id="tag-menu" class="menu font-mono">
-          {#each ['all', ...tags] as item (item)}
-            <li>
-              <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved in tagHref -->
-              <a
-                href={tagHref(item)}
-                aria-current={item === tag ? 'true' : undefined}
-                data-sveltekit-noscroll
-                data-sveltekit-replacestate
-                data-sveltekit-keepfocus
-                onclick={() => (menuOpen = false)}
-              >
-                {item}
-                <span class="mark" aria-hidden="true"></span>
-              </a>
-              <!-- eslint-enable svelte/no-navigation-without-resolve -->
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
-  </div>
+  <FilterBar
+    bind:query
+    placeholder="search posts"
+    searchLabel="Search posts"
+    menus={[{ label: 'tags', param: 'tag', options: tags }]}
+    rise={1}
+  />
 
   {#if visible.length === 0}
     <p class="empty">Nothing matched.</p>
   {:else}
     <ul class="posts">
       {#each visible as post, index (post.slug)}
-        <li class="rise" style:--i={index + 2}>
+        <!-- The newest post (of those shown) leads, wider and larger, like the newest project. -->
+        <li class="rise" class:feature={index === 0} style:--i={index + 2}>
           <a class="card" href={resolve('/[slug]', { slug: post.slug })}>
             <span class="mat">
               <span class="frame">
                 <img
                   src={post.image || FALLBACK_COVER}
                   srcset={post.image ? undefined : FALLBACK_COVER_SRCSET}
-                  sizes={post.image ? undefined : '(min-width: 700px) 28rem, 100vw'}
+                  sizes={post.image
+                    ? undefined
+                    : index === 0
+                      ? '(min-width: 700px) 60rem, 100vw'
+                      : '(min-width: 700px) 28rem, 100vw'}
                   alt=""
                   loading={index > 1 ? 'lazy' : undefined}
                   decoding="async"
@@ -132,12 +84,18 @@
               </span>
             </span>
             <span class="copy">
-              <span class="title">{post.title}</span>
-              <span class="date font-mono">{formatDate(post.date).toLowerCase()}</span>
-              {#if post.description}
-                <span class="desc">{post.description}</span>
-              {/if}
-              <span class="tags">{post.categories.join(' · ')}</span>
+              <!-- Two columns on the leading card (title and date | description and tags); one
+                   column, as if these spans weren't there, on the others. -->
+              <span class="head">
+                <span class="title">{post.title}</span>
+                <span class="date font-mono">{formatDate(post.date).toLowerCase()}</span>
+              </span>
+              <span class="body">
+                {#if post.description}
+                  <span class="desc">{post.description}</span>
+                {/if}
+                <span class="tags">{post.categories.join(' · ')}</span>
+              </span>
             </span>
           </a>
         </li>
@@ -179,183 +137,9 @@
     font-size: 1.3rem;
   }
 
-  .top-signup {
-    flex: 1 1 16rem;
-    max-width: 19rem;
-  }
-
-  @media (max-width: 40rem) {
-    .top-signup {
-      max-width: none;
-    }
-  }
-
-  .bar {
-    position: relative;
-    z-index: 3;
-    display: flex;
-    align-items: stretch;
-    margin-top: 1.75rem;
-    border-top: 1px solid var(--border-strong);
-    border-bottom: 1px solid var(--border-subtle);
-    transition: border-color 300ms ease;
-  }
-
-  .bar:focus-within {
-    border-bottom-color: var(--ink-accent);
-  }
-
-  .search {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.6rem;
-    min-width: 0;
-  }
-
-  .prompt {
-    color: var(--ink-accent);
-    font-size: 0.9rem;
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: 2.9rem;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.88rem;
-    letter-spacing: 0.02em;
-    outline: none;
-  }
-
-  input::placeholder {
-    color: var(--ink-faint);
-  }
-
-  input::-webkit-search-cancel-button {
-    display: none;
-  }
-
-  .picker {
-    position: relative;
-    display: flex;
-    align-items: center;
-    padding-left: 1.1rem;
-    border-left: 1px solid var(--border-subtle);
-  }
-
-  .toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    min-height: 2.9rem;
-    padding: 0 0.15rem;
-    border: 0;
-    background: none;
-    color: var(--ink-muted);
+  .newsletter-link {
     font-size: 0.85rem;
     letter-spacing: 0.02em;
-    cursor: pointer;
-    transition: color 220ms ease;
-  }
-
-  .toggle:hover,
-  .toggle:focus-visible {
-    color: var(--ink);
-    outline: none;
-  }
-
-  .key {
-    color: var(--ink-faint);
-  }
-
-  .value {
-    color: var(--ink);
-  }
-
-  .toggle svg {
-    width: 0.75rem;
-    height: 0.75rem;
-    transition: rotate 220ms var(--ease-out);
-  }
-
-  .open .toggle svg {
-    rotate: 180deg;
-  }
-
-  .menu {
-    position: absolute;
-    top: calc(100% + 0.75rem);
-    right: 0;
-    min-width: 13rem;
-    margin: 0;
-    padding: 0.35rem 0;
-    list-style: none;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-raised);
-    box-shadow: 0 18px 48px color-mix(in oklab, var(--nord0) 35%, transparent);
-    animation: vt-rise 200ms var(--ease-out) both;
-  }
-
-  .menu::before,
-  .menu::after {
-    content: '';
-    position: absolute;
-    width: 0.6rem;
-    height: 0.6rem;
-    border: 0 solid var(--ink-accent);
-  }
-
-  .menu::before {
-    top: -0.45rem;
-    left: -0.45rem;
-    border-width: 1px 0 0 1px;
-  }
-
-  .menu::after {
-    right: -0.45rem;
-    bottom: -0.45rem;
-    border-width: 0 1px 1px 0;
-  }
-
-  .menu a {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    min-height: 2.5rem;
-    padding: 0 1.1rem;
-    color: var(--ink-muted);
-    font-size: 0.85rem;
-    letter-spacing: 0.02em;
-    text-decoration: none;
-    transition:
-      color 220ms ease,
-      translate 320ms var(--ease-out);
-  }
-
-  .menu a:hover,
-  .menu a:focus-visible {
-    color: var(--ink-accent);
-    translate: 0.3rem 0;
-    outline: none;
-  }
-
-  .menu a[aria-current='true'] {
-    color: var(--ink);
-  }
-
-  .mark {
-    width: 0.75rem;
-    height: 1px;
-    background: var(--ink-accent);
-    opacity: 0;
-  }
-
-  [aria-current='true'] .mark {
-    opacity: 1;
   }
 
   .subscribe {
@@ -431,6 +215,55 @@
     letter-spacing: 0.12em;
   }
 
+  .head,
+  .body {
+    display: contents;
+  }
+
+  /* The leading post: the cover across the page, the copy in two columns under it. */
+  .feature .card {
+    display: block;
+  }
+
+  .feature .frame {
+    aspect-ratio: 21 / 9;
+  }
+
+  .feature .copy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 2.5rem;
+    align-items: start;
+    margin-top: 1.4rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .feature .head,
+  .feature .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .feature .title {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+
+  .feature .date {
+    margin-top: 0.55rem;
+  }
+
+  .feature .desc {
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+
+  .feature .tags {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
   .card:hover,
   .card:focus-visible {
     transform: translateY(-2px);
@@ -474,24 +307,40 @@
     .title {
       font-size: 1.6rem;
     }
+
+    /* On a phone every card is one column, so the leading one keeps the others' shape and
+       stands out by its larger title. A 21:9 cover at this width is only a thin strip. */
+    .feature .frame {
+      aspect-ratio: 16 / 10;
+    }
+
+    .feature .copy {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-top: 1rem;
+    }
+
+    .feature .desc {
+      margin-top: 0.6rem;
+      font-size: 1.15rem;
+    }
+
+    .feature .title {
+      font-size: 2rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .card,
-    img,
-    .menu,
-    .menu a {
+    img {
       transition: none;
-      animation: none;
     }
 
     .card:hover,
     .card:focus-visible,
     .card:hover img,
-    .card:focus-visible img,
-    .menu a:hover {
+    .card:focus-visible img {
       transform: none;
-      translate: none;
     }
   }
 </style>

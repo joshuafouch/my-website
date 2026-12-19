@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
   getAdminPostBySlug,
+  getPostTagSuggestions,
   listBlogImages,
   requireAdmin,
   savePostFromForm,
@@ -15,9 +16,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const post = await getAdminPostBySlug(locals.supabase, params.slug);
   if (!post) error(404, `Could not find ${params.slug}`);
 
-  const [images, newsletter] = await Promise.all([
+  const [images, newsletter, tagSuggestions] = await Promise.all([
     listBlogImages(locals.supabase),
-    postNewsletterState(locals.supabase, post.id)
+    postNewsletterState(locals.supabase, post.id),
+    getPostTagSuggestions(locals.supabase)
   ]);
   return {
     post,
@@ -25,6 +27,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     emailed: url.searchParams.get('emailed'),
     emailError: url.searchParams.get('emailError'),
     newsletter,
+    tagSuggestions,
     ...images
   };
 };
