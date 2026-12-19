@@ -538,6 +538,14 @@ export type Database = {
         Args: { p_issue: string };
         Returns: number;
       };
+      post_heart_state: {
+        Args: { p_slug: string; p_visitor: string | null };
+        Returns: { heart_count: number; is_hearted: boolean }[];
+      };
+      post_heart_set: {
+        Args: { p_slug: string; p_visitor: string; p_hearted: boolean };
+        Returns: { heart_count: number; is_hearted: boolean }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
