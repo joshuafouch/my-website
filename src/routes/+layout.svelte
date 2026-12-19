@@ -15,6 +15,7 @@
   import PageWindow from '#lib/components/PageWindow.svelte';
   import VercelObservability from '#lib/components/VercelObservability.svelte';
   import { restoreBackdrop } from '#lib/backdrop.svelte.ts';
+  import { markStarted } from '#lib/featured.ts';
   import { reducedMotion, restoreMotion } from '#lib/motion.svelte.ts';
   import { restoreSidebar, sidebar } from '#lib/sidebar.svelte.ts';
   import { restoreTheme, theme } from '#lib/theme.svelte.ts';
@@ -57,6 +58,7 @@
   }
 
   onMount(() => {
+    markStarted();
     restoreTheme();
     restoreSidebar();
     restoreMotion();

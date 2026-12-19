@@ -1,13 +1,17 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import FilterBar from '#lib/components/FilterBar.svelte';
+  import { featuredFirst, pickFeatured } from '#lib/featured.ts';
   import Metadata from '#lib/components/Metadata.svelte';
   import { FALLBACK_COVER, FALLBACK_COVER_SRCSET } from '#lib/fallback-cover.ts';
 
   let { data } = $props();
 
   let query = $state('');
+  // The big card on top: a random project each visit (#lib/featured.ts).
+  const featured = untrack(() => pickFeatured(data.projects.map((project) => project.slug)));
 
   const year = (date: string) => (/^\d{4}/.test(date) ? date.slice(0, 4) : '');
 
@@ -21,7 +25,7 @@
   const tag = $derived(page.url.searchParams.get('tag') ?? 'all');
 
   const visible = $derived(
-    data.projects.filter((project) => {
+    featuredFirst(data.projects, featured).filter((project) => {
       const needle = query.trim().toLowerCase();
       const matchesQuery =
         needle.length === 0 ||
